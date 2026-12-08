@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ky"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ФизОюн – 7-класс физика</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Rubik:wght@400;500;700;800&display=swap&subset=cyrillic-ext" rel="stylesheet">
+<style>
+/* VOICE: кызыктуу, достук, мектеп дептериндей жылуу
+   IDEA: окуучунун торчо физика дептери – барактары тирүү лабораторияга айланат
+   PICTURE: кол менен чийилген жарыш трассасы, пружина, рычаг жана стикерлер
+   COLOUR and TYPE: ак торчо кагаз, кара-көк сыя, кыргыз кызылы, сары маркер; Rubik + Caveat
+   LAYOUT: оюм-чийме тилкеси, сол жакта кызыл чек сызык, темалар баракчалар сыяктуу */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf5,#121829);--grid:light-dark(#dce6f5,#1f2942);--ink:light-dark(#1d2b4f,#e8ecf6);--soft:light-dark(#56617f,#a9b2cb);--red:light-dark(#c8102e,#ff5d70);--yel:#ffd84d;--card:light-dark(#fff,#1a2236);--dark:#1d2b4f;--ok:light-dark(#1f8a4c,#4fd48a);--hand:'Caveat',cursive}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.orn{height:30px;background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='30'%3E%3Cpath d='M30 27C30 16 19 12 15 18C12 23 19 27 23 22M30 27C30 16 41 12 45 18C48 23 41 27 37 22M30 27V6' stroke='%23fff' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 0 max(6vw,22px);position:relative}
+.wrap:before{content:"";position:fixed;top:0;bottom:0;left:max(3vw,10px);width:2px;background:light-dark(#f2a3a3,#5a2a36);z-index:-1}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding:18px 0}
+.logo{font:700 42px/1 var(--hand);text-decoration:none;color:var(--ink);margin-right:auto}.logo span{color:var(--red)}
+nav a.l{color:var(--ink);text-decoration:none;font-weight:500;padding:8px 2px;position:relative}
+nav a.on:after{content:"";position:absolute;left:-5px;right:-5px;bottom:4px;height:9px;background:var(--yel);z-index:-1;border-radius:4px;transform:rotate(-2deg)}
+.me{font:700 24px/1 var(--hand);border:2.5px solid var(--ink);padding:7px 16px;background:var(--card);border-radius:255px 15px 225px 15px/15px 225px 15px 255px}
+.sk{border-radius:255px 15px 225px 15px/15px 225px 15px 255px}
+.note{font:600 28px/1.1 var(--hand);color:var(--red);display:inline-block;transform:rotate(-2deg)}
+h1{font-size:clamp(40px,6vw,66px);line-height:1.05;font-weight:800;margin:8px 0 16px;text-wrap:balance}
+h1 u{text-decoration:none;background:linear-gradient(transparent 60%,var(--yel) 60%);color:inherit}
+h2{font:700 clamp(34px,4vw,46px)/1.05 var(--hand);margin:0 0 12px}
+h3{font-size:21px;font-weight:800;margin:0 0 6px;line-height:1.2}
+.sub{font-size:18px;color:var(--soft);max-width:600px}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:30px;align-items:center;padding:20px 0 30px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;background:var(--dark);color:#fff;font:500 18px Rubik,sans-serif;padding:13px 28px;border:0;cursor:pointer;box-shadow:4px 5px 0 var(--red);text-decoration:none;border-radius:255px 15px 225px 15px/15px 225px 15px 255px}
+.btn:hover{transform:translate(-1px,-1px)}.btn:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.btn.y{background:var(--yel);color:var(--dark);box-shadow:4px 5px 0 var(--dark)}
+.btn[disabled]{opacity:.45;cursor:default}
+.hl{font:700 26px var(--hand);color:var(--ink);border-bottom:2px solid;text-decoration:none}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:26px}
+.board{position:relative;aspect-ratio:560/420}
+.board svg{position:absolute;inset:0;width:100%;height:100%}
+.sticky{position:absolute;padding:12px 14px;font:600 clamp(19px,2vw,25px)/1.1 var(--hand);color:var(--dark);box-shadow:2px 4px 10px #0003}
+.stats{display:flex;gap:34px;margin-top:28px;flex-wrap:wrap}.stats b{display:block;font-size:30px;font-weight:800;line-height:1}.stats span{color:var(--soft);font-size:15px}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px;margin:6px 0 40px}
+.tc{background:var(--card);border:2.5px solid var(--ink);border-radius:18px 6px 20px 8px;padding:18px;position:relative;display:flex;flex-direction:column;gap:4px;min-height:170px;text-decoration:none;color:var(--ink)}
+.tc .n{font:700 22px var(--hand);color:var(--red)}
+.tc p{margin:0;color:var(--soft);font-size:14.5px}
+.tc .st{margin-top:auto;font:700 22px var(--hand);display:flex;justify-content:space-between;align-items:center}
+.tc.ready{background:light-dark(#fff9d6,#2b2a1c)}.tc.ready:hover{transform:rotate(-.6deg)}
+.tc.soon{opacity:.62;border-style:dashed}
+.play{width:44px;height:44px;border-radius:50%;background:var(--yel);border:2px solid var(--dark);display:grid;place-items:center;color:var(--dark)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-bottom:40px}
+.how div{background:var(--card);border:2px solid var(--ink);padding:16px 18px;border-radius:6px 18px 8px 20px}
+.how b{font:700 26px var(--hand);color:var(--red);display:block}
+footer{padding:26px 0 40px;color:var(--soft);font-size:14px;border-top:2px dashed var(--grid);margin-top:20px}
+/* тема бети */
+.crumbs{font:700 24px var(--hand);color:var(--soft)}.crumbs a{color:var(--soft)}
+.steps{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 24px}
+.steps a{font:500 15px Rubik;padding:9px 16px;border:2px solid var(--ink);background:var(--card);color:var(--ink);text-decoration:none;border-radius:20px}
+.sec{background:var(--card);border:2.5px solid var(--ink);border-radius:20px 8px 22px 10px;padding:clamp(18px,3vw,32px);margin-bottom:26px;scroll-margin-top:20px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+.defs dt{font-weight:800;margin-top:12px}.defs dd{margin:2px 0 0;color:var(--soft)}
+.formula{background:var(--yel);color:var(--dark);padding:20px 22px;transform:rotate(1deg);box-shadow:3px 5px 12px #0003}
+.formula .f{font:800 48px/1 Rubik;margin:6px 0 12px}
+.formula table{border-collapse:collapse;width:100%;font-size:15px}.formula td{padding:5px 4px;border-top:1px dashed #1d2b4f55}.formula td:last-child{text-align:right;white-space:nowrap}
+.ex{border-left:4px solid var(--red);padding:6px 0 6px 14px;margin-top:16px}
+.track{position:relative;width:100%;aspect-ratio:900/300;border:2px solid var(--ink);border-radius:12px;background:light-dark(#f3f7ee,#17202f);overflow:hidden}
+.track svg{position:absolute;inset:0;width:100%;height:100%}
+.gtop{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:12px}
+.dots{display:flex;gap:8px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}.dots i.d{background:var(--ink)}.dots i.c{background:var(--yel)}
+.q{font-size:19px;font-weight:500;margin:16px 0 12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.opt{min-height:52px;font:500 17px Rubik;color:var(--ink);background:var(--card);border:2.5px solid var(--ink);padding:10px 14px;cursor:pointer;text-align:left;border-radius:12px 4px 14px 6px}
+.opt:hover:not([disabled]){background:light-dark(#fff9d6,#2b2a1c)}
+.opt.good{background:light-dark(#d9f5e3,#16382a);border-color:var(--ok)}.opt.bad{background:light-dark(#fde0e3,#3d1a22);border-color:var(--red)}
+.fb{margin-top:14px;padding:12px 16px;border-radius:10px;font-size:16px;display:none}
+.fb.show{display:block}.fb.g{background:light-dark(#d9f5e3,#16382a)}.fb.b{background:light-dark(#fde0e3,#3d1a22)}
+.inrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+input[type=number]{font:500 18px Rubik;width:140px;min-height:48px;padding:8px 12px;border:2.5px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.sl{display:grid;grid-template-columns:110px minmax(0,1fr) 90px;gap:12px;align-items:center;margin:8px 0}
+.sl output{font-weight:800;text-align:right;white-space:nowrap}
+.big{font:800 clamp(30px,4vw,44px)/1 Rubik;margin:8px 0}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.win{text-align:center;padding:10px 0}
+.win .stars{font:700 56px/1 var(--hand);color:var(--red);letter-spacing:6px}
+.done{display:inline-block;font:700 22px var(--hand);color:var(--ok)}
+@media(max-width:820px){.hero,.two{grid-template-columns:1fr}.board{max-width:520px}}
+@media(max-width:600px){nav a.l{font-size:15px}.sl{grid-template-columns:80px minmax(0,1fr) 72px}.logo{font-size:36px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div class="orn" aria-hidden="true"></div>
+<div class="wrap">
+<nav><a class="logo" href="#home">Физ<span>Оюн</span></a>
+<a class="l" href="#home" data-v="home">Башкы бет</a><a class="l" href="#home" data-go="temalar">Темалар</a><a class="l" href="#kyimyl" data-v="kyimyl">Кыймыл оюну</a>
+<span class="me" id="me">⭐ 0 XP</span></nav>
+
+<!-- ============ БАШКЫ БЕТ ============ -->
+<main id="v-home">
+<section class="hero">
+<div><span class="note">7-класс · физика дептери</span>
+<h1>Физиканы <u>ойноп</u> үйрөн!</h1>
+<p class="sub">Ар бир тема — кыска түшүндүрмө, интерактивдүү оюн, виртуалдык тажрыйба жана кичинекей текшерүү. Окуу китебиндеги баракты тирүү лабораторияга айландырабыз.</p>
+<div class="row"><a class="btn" href="#kyimyl">▶ Биринчи оюнду баштоо</a><a class="hl" href="#home" data-go="temalar">темалардын тизмеси →</a></div>
+<div class="stats"><div><b>16</b><span>тема</span></div><div><b id="hs-done">0</b><span>өтүлдү</span></div><div><b id="hs-xp">0</b><span>XP</span></div></div>
+</div>
+<div class="board" aria-hidden="true">
+<svg viewBox="0 0 560 420" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M70 330 L280 300 L490 270"/><path d="M280 300 L255 360 L305 360 Z" fill="#ffd84d" stroke="#1d2b4f"/>
+<g transform="rotate(-8 127 297)"><rect x="100" y="270" width="56" height="56" fill="var(--card)"/></g><text x="110" y="306" font-family="Caveat" font-size="26" stroke="none" fill="currentColor">5 кг</text>
+<g transform="rotate(-8 440 245)"><rect x="418" y="224" width="42" height="42" fill="var(--card)"/></g><text x="421" y="252" font-family="Caveat" font-size="22" stroke="none" fill="currentColor">2 кг</text>
+<path d="M60 385 Q280 395 500 377" stroke-dasharray="2 8"/>
+<path d="M470 30 V60 l-18 8 l36 12 l-36 12 l36 12 l-36 12 l36 12 l-18 8 V160"/><rect x="448" y="160" width="44" height="34" fill="#c8102e" stroke="#1d2b4f"/><path d="M440 30 H500"/>
+<text x="502" y="118" font-family="Caveat" font-size="28" stroke="none" fill="var(--red)">F=kx</text>
+</svg>
+<div class="sticky" style="background:#fff59d;left:2%;top:5%;transform:rotate(-5deg);max-width:38%">Рычагдын тең салмак эрежеси: F₁·l₁ = F₂·l₂ ✓</div>
+<div class="sticky" style="background:#ffcdd2;left:42%;top:17%;transform:rotate(4deg);max-width:30%">Сыноо: кайсы жүк ылдый түшөт?</div>
+</div>
+</section>
+
+<section id="temalar" style="scroll-margin-top:16px"><h2>Бүгүн эмнени изилдейбиз?</h2>
+<div class="topics" id="topics"></div></section>
+
+<section><h2>Ар бир тема кантип өтөт?</h2>
+<div class="how">
+<div><b>1. Түшүнүк</b>Кыска текст, турмуштан мисал жана формула карточкасы.</div>
+<div><b>2. Оюн</b>Теманы түшүнбөй туруп утуу мүмкүн эмес — бирок кызык!</div>
+<div><b>3. Тажрыйба</b>Слайдерлерди жылдырып, физиканын «ичин» өз көзүң менен көр.</div>
+<div><b>4. Текшерүү</b>5 суроо, ар бир жооптон кийин түшүндүрмө жана XP.</div>
+</div></section>
+</main>
+
+<!-- ============ ТЕМА: МЕХАНИКАЛЫК КЫЙМЫЛ ============ -->
+<main id="v-kyimyl" hidden>
+<div class="crumbs"><a href="#home">Башкы бет</a> / 3-тема</div>
+<h1 style="margin-top:4px">Механикалык <u>кыймыл</u> жана ылдамдык</h1>
+<div class="steps"><a href="#kyimyl" data-go="s-teo">1. Түшүнүк</a><a href="#kyimyl" data-go="s-game">2. Оюн: Ылдамдык жарышы</a><a href="#kyimyl" data-go="s-lab">3. Тажрыйба</a><a href="#kyimyl" data-go="s-test">4. Текшерүү</a></div>
+
+<section class="sec" id="s-teo"><div class="two">
+<div><h2>1. Түшүнүк</h2>
+<p><b>Механикалык кыймыл</b> — дененин башка денелерге салыштырмалуу абалынын убакыттын өтүшү менен өзгөрүшү.</p>
+<dl class="defs">
+<dt>Кыймыл салыштырмалуу</dt><dd>Автобустагы жүргүнчү отургучка салыштырмалуу тынч турат, ал эми жолдун боюндагы бакка салыштырмалуу кыймылда.</dd>
+<dt>Траектория</dt><dd>Дене кыймылдаганда калтырган (элестүү) сызык. Мисалы, кардагы чаңгынын изи.</dd>
+<dt>Жол (s)</dt><dd>Траекториянын узундугу. Метр менен өлчөнөт.</dd>
+<dt>Бир калыптагы кыймыл</dt><dd>Дене каалаган бирдей убакыт аралыгында бирдей жол басса.</dd>
+</dl>
+<div class="ex"><b>Турмуштан:</b> үйдөн мектепке чейин 900 м. Сен аны 15 мүнөттө (900 с) басып өтөсүң. Демек ылдамдыгың: 900 м : 900 с = <b>1 м/с</b>.</div>
+</div>
+<div><div class="formula sk"><div class="note" style="color:#c8102e">Формула карточкасы</div>
+<div class="f">v = s / t</div>
+<table><tr><td><b>v</b> — ылдамдык</td><td>м/с</td></tr><tr><td><b>s</b> — басып өткөн жол</td><td>м</td></tr><tr><td><b>t</b> — убакыт</td><td>с</td></tr><tr><td>Жолду табуу</td><td>s = v · t</td></tr><tr><td>Убакытты табуу</td><td>t = s / v</td></tr><tr><td>Которуу</td><td>1 м/с = 3,6 км/саат</td></tr></table></div>
+<p class="sub" style="font-size:15px;margin-top:22px">Эсте: ылдамдыкты салыштыруудан мурун бирдиктерди бирдей кыл (баарын м/с же баарын км/саат).</p></div>
+</div></section>
+
+<section class="sec" id="s-game">
+<div class="gtop"><h2 style="margin:0">2. Оюн: Ылдамдык жарышы</h2><div class="dots" id="dots"></div></div>
+<div class="track"><svg id="trk" viewBox="0 0 900 300"></svg></div>
+<div id="gbox"></div>
+</section>
+
+<section class="sec" id="s-lab"><h2>3. Тажрыйба: жол = ылдамдык × убакыт</h2>
+<div class="two">
+<div>
+<div class="sl"><label for="lv">Ылдамдык</label><input type="range" id="lv" min="1" max="30" step="1" value="10"><output id="ov"></output></div>
+<div class="sl"><label for="lt">Убакыт</label><input type="range" id="lt" min="1" max="20" step="1" value="8"><output id="ot"></output></div>
+<div class="big" id="ls"></div>
+<p class="sub" style="font-size:15px" id="lk"></p>
+<p class="sub" style="font-size:15px">Байкап көр: ылдамдык эки эсе көбөйсө, ошол эле убакытта жол да эки эсе көбөйөт. Графиктеги сызык тикирээк болот.</p>
+</div>
+<div><div class="fig"><svg id="gr" aria-label="Жолдун убакытка көз карандылык графиги"></svg></div></div>
+</div></section>
+
+<section class="sec" id="s-test"><h2>4. Текшерүү</h2><div id="tbox"></div></section>
+</main>
+
+<footer>ФизОюн — 7-класстын окуучулары үчүн физика. Прогресс ушул браузерде гана сакталат.</footer>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const TOPICS=[
+['Физика – табият жөнүндө илим','Физикалык чоңдуктар, өлчөө жана бирдиктер'],
+['Заттын түзүлүшү','Молекулалар, диффузия, заттын үч абалы'],
+['Механикалык кыймыл','Жол, убакыт, ылдамдык. Оюн: «Ылдамдык жарышы»','kyimyl'],
+['Инерция. Масса','Оюн: «Токтой албаган араба»'],
+['Заттын тыгыздыгы','Оюн: «Чөгөт же калкыйт?»'],
+['Күч. Оордук күчү','F = m·g, салмак'],
+['Серпилгич күч. Гук закону','Оюн: «Пружина мастери»'],
+['Сүрүлүү күчү','Оюн: «Тайгак жол»'],
+['Басым','Оюн: «Мык тактай»'],
+['Суюктуктун басымы. Паскаль закону','Гидравликалык пресс'],
+['Байланышкан идиштер','Оюн: «Суу түтүктөрү»'],
+['Атмосфералык басым','Барометр, тоодогу басым'],
+['Архимед күчү','Оюн: «Кайык куруучу»'],
+['Жумуш жана кубаттуулук','A = F·s, N = A/t'],
+['Жөнөкөй механизмдер','Оюн: «Тең салмак»'],
+['Энергия','Кинетикалык жана потенциалдык']];
+let st={xp:0,done:{}};
+try{st=Object.assign(st,JSON.parse(localStorage.getItem('fizoyun')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('fizoyun',JSON.stringify(st))}catch(e){}};
+const addXP=n=>{st.xp+=n;save();paintMe()};
+function paintMe(){$('#me').textContent='⭐ '+st.xp+' XP';$('#hs-xp').textContent=st.xp;$('#hs-done').textContent=Object.keys(st.done).length;paintTopics()}
+function paintTopics(){
+ $('#topics').innerHTML=TOPICS.map((t,i)=>{const r=t[2],d=r&&st.done[r];
+  return r?`<a class="tc ready" href="#${r}"><span class="n">№ ${i+1}</span><h3>${t[0]}</h3><p>${t[1]}</p><span class="st">${d?'<span class="done">✓ Өтүлдү '+'★'.repeat(d)+'</span>':'Даяр!'}<span class="play">▶</span></span></a>`
+  :`<div class="tc soon"><span class="n">№ ${i+1}</span><h3>${t[0]}</h3><p>${t[1]}</p><span class="st">жакында…</span></div>`}).join('')}
+
+/* ---------- маршрут ---------- */
+function route(){const v=location.hash==='#kyimyl'?'kyimyl':'home';
+ $('#v-home').hidden=v!=='home';$('#v-kyimyl').hidden=v!=='kyimyl';
+ document.querySelectorAll('nav a.l').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ if(v==='kyimyl')setTimeout(drawGraph,0)}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;
+ const id=a.dataset.go,t=document.getElementById(id);
+ if(t&&!t.closest('[hidden]')){e.preventDefault();t.scrollIntoView({behavior:'smooth'})}
+ else{setTimeout(()=>{const t2=document.getElementById(id);t2&&t2.scrollIntoView({behavior:'smooth'})},60)}});
+
+/* ---------- ОЮН ---------- */
+const COL=['#e23b3b','#2f6fd6','#f2b705'],NM=['Кызыл','Көк','Сары'];
+const ROUNDS=[
+ {k:'pick',q:'Кайсы машина эң ылдам? Ар биринин жолун жана убактысын салыштыр.',cars:[[100,10],[150,20],[90,6]]},
+ {k:'pick',q:'Дагы бир жарыш! Эми кимиси ылдам?',cars:[[200,25],[120,10],[300,30]]},
+ {k:'calc',q:'Көк машина 180 м жолду 12 секундда өттү. Анын ылдамдыгы канча м/с?',cars:[[180,12]],ans:15},
+ {k:'tune',q:'Сенин машинаң 120 м аралыкты так 8 секундда өтүшү керек — коңгуроо ошондо шыңгырайт. Ылдамдыкты тууралап, жарышты баштагын.',s:120,t:8,ans:15}];
+let ri=0,mist=0,busy=false,raf=0;
+const trk=$('#trk'),gbox=$('#gbox');
+const carSvg=(y,c,x)=>`<g transform="translate(${x} ${y})"><path d="M0 18 q4 -14 22 -14 h20 q12 0 18 12 l10 2 q4 1 4 6 v6 h-74z" fill="${c}" stroke="#1d2b4f" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 8 h16 q8 0 11 8 h-27z" fill="#dff1ff" stroke="#1d2b4f" stroke-width="2"/><circle cx="16" cy="30" r="7" fill="#1d2b4f"/><circle cx="58" cy="30" r="7" fill="#1d2b4f"/></g>`;
+const X0=70,X1=840;
+function drawTrack(cars,pos,labels,bell){
+ const n=cars.length,h=300/n;
+ let s=`<rect x="${X1}" y="0" width="14" height="300" fill="url(#chk)"/><defs><pattern id="chk" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#1d2b4f"/><rect x="7" y="7" width="7" height="7" fill="#1d2b4f"/><rect x="7" width="7" height="7" fill="#fff"/><rect y="7" width="7" height="7" fill="#fff"/></pattern></defs>`;
+ s+=`<line x1="${X0}" y1="0" x2="${X0}" y2="300" stroke="currentColor" stroke-width="2" stroke-dasharray="6 6"/>`;
+ cars.forEach((c,i)=>{const y=i*h;
+  if(i)s+=`<line x1="0" y1="${y}" x2="900" y2="${y}" stroke="currentColor" stroke-opacity=".35" stroke-width="2" stroke-dasharray="14 10"/>`;
+  s+=carSvg(y+h/2-22,c.col,X0-74+pos[i]*(X1-X0));
+  if(labels[i])s+=`<text x="12" y="${y+20}" font-family="Caveat" font-weight="700" font-size="24" fill="currentColor">${labels[i]}</text>`});
+ if(bell)s+=`<text x="${X1-150}" y="34" font-family="Rubik" font-weight="700" font-size="22" fill="currentColor">${bell}</text>`;
+ trk.innerHTML=s}
+function dots(){$('#dots').innerHTML=ROUNDS.map((_,i)=>`<i class="${i<ri?'d':i===ri?'c':''}"></i>`).join('')}
+function cars(r){return r.cars.map((c,i)=>({s:c[0],t:c[1],v:c[0]/c[1],col:COL[i%3],nm:NM[i%3]}))}
+function round(){
+ cancelAnimationFrame(raf);busy=false;dots();
+ if(ri>=ROUNDS.length)return finish();
+ const r=ROUNDS[ri];
+ if(r.k==='pick'){const cs=cars(r);
+  drawTrack(cs,cs.map(()=>0),cs.map(c=>`${c.nm}: ${c.s} м · ${c.t} с`));
+  gbox.innerHTML=`<p class="q">${ri+1}-раунд. ${r.q}</p><div class="opts">${cs.map((c,i)=>`<button class="opt" data-i="${i}">${c.nm} машина</button>`).join('')}</div><div class="fb" id="fb"></div>`;
+  gbox.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(busy)return;busy=true;
+   const best=cs.reduce((m,c,i)=>c.v>cs[m].v?i:m,0),i=+b.dataset.i,ok=i===best;
+   if(!ok)mist++;gbox.querySelectorAll('.opt').forEach(o=>{o.disabled=true});b.classList.add(ok?'good':'bad');gbox.querySelectorAll('.opt')[best].classList.add('good');
+   race(cs,()=>fb(ok,`${cs.map(c=>`${c.nm}: ${c.s}/${c.t} = <b>${fmt(c.v)} м/с</b>`).join(' · ')}. ${ok?'Туура! Эң ылдамы — '+cs[best].nm+'.':'Эң ылдамы — '+cs[best].nm+'. Жолду убакытка бөлүп салыштыр.'}`))})}
+ if(r.k==='calc'){const cs=cars(r);
+  drawTrack(cs,[0],[`${cs[0].s} м · ${cs[0].t} с`]);
+  gbox.innerHTML=`<p class="q">${ri+1}-раунд. ${r.q}</p><form class="inrow" id="cf"><input type="number" id="ci" step="0.1" inputmode="decimal" aria-label="Ылдамдык" placeholder="?"><span>м/с</span><button class="btn y">Текшерүү</button></form><div class="fb" id="fb"></div>`;
+  let tries=0;
+  $('#cf').onsubmit=e=>{e.preventDefault();if(busy)return;const v=parseFloat($('#ci').value.replace(',','.'));if(isNaN(v))return;
+   if(Math.abs(v-r.ans)<.01){busy=true;race(cs,()=>fb(true,`Туура! v = 180 м : 12 с = <b>15 м/с</b>. Бул болжол менен 54 км/саат.`))}
+   else{tries++;mist++;fb(false,tries<2?'Азырынча туура эмес. Кеңеш: v = s / t. Жолду (м) убакытка (с) бөл.':'180-ди 12ге бөлүп көр: 12 × 15 = 180.',true)}}}
+ if(r.k==='tune'){
+  gbox.innerHTML=`<p class="q">${ri+1}-раунд. ${r.q}</p><div class="sl"><label for="tv">Ылдамдык</label><input type="range" id="tv" min="5" max="25" step="0.5" value="10"><output id="to">10 м/с</output></div><div class="row" style="margin-top:8px"><button class="btn y" id="tgo">▶ Жарышты баштоо</button></div><div class="fb" id="fb"></div>`;
+  const tv=$('#tv');const show=()=>{$('#to').textContent=fmt(+tv.value)+' м/с'};tv.oninput=show;show();
+  drawTrack([{col:COL[0]}],[0],['Сенин машинаң · 120 м'],'🔔 8,0 с');
+  $('#tgo').onclick=()=>{if(busy)return;busy=true;const v=+tv.value,tt=r.s/v,ok=Math.abs(v-r.ans)<.01;
+   tv.disabled=true;
+   race([{v,s:r.s,t:tt,col:COL[0]}],()=>{if(ok)fb(true,`Так 8 секундда жетти! v = 120 м : 8 с = <b>15 м/с</b>.`);
+    else{mist++;busy=false;tv.disabled=false;fb(false,`Машина ${fmt(tt)} секундда жетти, коңгуроо 8 секундда. ${tt>8?'Өтө жай — ылдамдыкты көбөйт.':'Өтө ылдам — ылдамдыкты азайт.'} Кайра аракет кыл!`,true)}},8,'Сенин машинаң · 120 м')}}}
+const fmt=x=>(Math.round(x*10)/10).toString().replace('.',',');
+function race(cs,done,bellT,lab){
+ const T=bellT?Math.max(bellT,Math.max(...cs.map(c=>c.t)))+.3:Math.max(...cs.map(c=>c.t)),dur=Math.min(4200,T*450),maxS=Math.max(...cs.map(c=>c.s));
+ const vmax=Math.max(...cs.map(c=>c.v)),Tview=bellT?T:maxS/vmax;
+ const t0=performance.now(),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const step=now=>{const k=reduce?1:Math.min(1,(now-t0)/dur),tim=k*Tview;
+  const pos=cs.map(c=>Math.min(1,c.v*tim/(bellT?c.s:maxS)));
+  drawTrack(cs,pos,cs.map(c=>lab||`${c.nm||''} ${fmt(Math.min(c.v*tim,c.s))} м`),bellT?`⏱ ${fmt(Math.min(tim,T))} с`:'');
+  if(k<1)raf=requestAnimationFrame(step);else done()};
+ raf=requestAnimationFrame(step)}
+function fb(ok,html,retry){const f=$('#fb');f.className='fb show '+(ok?'g':'b');f.innerHTML=html+(ok?` <div style="margin-top:10px"><button class="btn" id="nx">${ri<ROUNDS.length-1?'Кийинки раунд →':'Жыйынтык →'}</button></div>`:'');
+ if(ok){addXP(10);$('#nx').onclick=()=>{ri++;round()}}else if(!retry){f.innerHTML+=` <div style="margin-top:10px"><button class="btn" id="nx">Кийинки раунд →</button></div>`;$('#nx').onclick=()=>{ri++;round()}}}
+function finish(){const stars=mist===0?3:mist<=2?2:1;
+ st.done.kyimyl=Math.max(st.done.kyimyl||0,stars);addXP(stars*10);
+ drawTrack(cars({cars:[[1,1],[1,1],[1,1]]}),[1,1,1],['','','']);
+ gbox.innerHTML=`<div class="win"><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><h3>Жарыш бүттү!</h3><p class="sub" style="margin:6px auto">Ката: ${mist}. ${stars===3?'Мыкты! Сен ылдамдыкты так эсептейсиң.':'Жакшы! Кайра ойноп, 3 жылдыз алууга аракет кыл.'}</p><div class="row" style="justify-content:center"><button class="btn y" id="again">↻ Кайра ойноо</button><a class="btn" href="#kyimyl" data-go="s-lab">Тажрыйбага өтүү →</a></div></div>`;
+ $('#again').onclick=()=>{ri=0;mist=0;round()}}
+
+/* ---------- ТАЖРЫЙБА ---------- */
+const lv=$('#lv'),lt=$('#lt'),gr=$('#gr');
+function lab(){const v=+lv.value,t=+lt.value;$('#ov').textContent=v+' м/с';$('#ot').textContent=t+' с';
+ $('#ls').textContent=`s = ${v} · ${t} = ${v*t} м`;$('#lk').textContent=`${v} м/с — бул ${fmt(v*3.6)} км/саат. ${v<=2?'Жөө басуунун ылдамдыгы.':v<=8?'Велосипеддин ылдамдыгы.':v<=20?'Шаардагы машинанын ылдамдыгы.':'Трассадагы машинанын ылдамдыгы.'}`;drawGraph()}
+function drawGraph(){const W=gr.clientWidth,H=gr.clientHeight;if(!W)return;
+ const v=+lv.value,t=+lt.value,L=44,B=34,R=14,T=14,sx=x=>L+x/20*(W-L-R),sy=y=>H-B-y/600*(H-B-T);
+ let s='';for(let y=0;y<=600;y+=150)s+=`<line x1="${L}" x2="${W-R}" y1="${sy(y)}" y2="${sy(y)}" stroke="currentColor" stroke-opacity=".15"/><text x="${L-6}" y="${sy(y)+4}" text-anchor="end" font-size="12" fill="currentColor">${y}</text>`;
+ for(let x=0;x<=20;x+=5)s+=`<text x="${sx(x)}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="currentColor">${x}</text>`;
+ s+=`<text x="${W-R}" y="${H-4}" text-anchor="end" font-size="12" fill="currentColor">t, с</text><text x="${L}" y="${T-2}" font-size="12" fill="currentColor">s, м</text>`;
+ s+=`<line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="currentColor" stroke-width="2"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="currentColor" stroke-width="2"/>`;
+ const te=Math.min(20,600/v);s+=`<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(te)}" y2="${sy(v*te)}" stroke="var(--red)" stroke-width="3.5" stroke-linecap="round"/>`;
+ if(v*t<=600)s+=`<line x1="${sx(t)}" y1="${sy(0)}" x2="${sx(t)}" y2="${sy(v*t)}" stroke="currentColor" stroke-dasharray="4 4"/><line x1="${L}" y1="${sy(v*t)}" x2="${sx(t)}" y2="${sy(v*t)}" stroke="currentColor" stroke-dasharray="4 4"/><circle cx="${sx(t)}" cy="${sy(v*t)}" r="6" fill="#ffd84d" stroke="#1d2b4f" stroke-width="2"/>`;
+ else s+=`<text x="${W-R-4}" y="${T+16}" text-anchor="end" font-size="12" fill="currentColor">${v*t} м — графиктен чыгып кетти</text>`;
+ gr.innerHTML=s}
+lv.oninput=lab;lt.oninput=lab;const ro=new ResizeObserver(drawGraph);ro.observe(gr);
+
+/* ---------- ТЕСТ ---------- */
+const QS=[
+ ['Ылдамдыктын формуласы кайсы?',['v = s · t','v = s / t','v = t / s'],1,'Ылдамдык — бирдик убакытта басып өткөн жол: жолду убакытка бөлөбүз.'],
+ ['Велосипедчи 600 м жолду 2 мүнөттө өттү. Анын ылдамдыгы канча?',['300 м/с','5 м/с','12 м/с'],1,'Адегенде мүнөттү секундга котор: 2 мүн = 120 с. 600 : 120 = 5 м/с.'],
+ ['72 км/саат канча м/с болот?',['20 м/с','7,2 м/с','259 м/с'],0,'км/саатты м/с кылуу үчүн 3,6га бөлөбүз: 72 : 3,6 = 20 м/с.'],
+ ['Поезддин ичинде отурган жүргүнчү эмнеге салыштырмалуу тынч турат?',['Темир жолдун боюндагы үйгө','Өз отургучуна','Перронго'],1,'Жүргүнчү отургуч менен бирге кыймылдайт, ошондуктан ага салыштырмалуу тынч. Кыймыл ар дайым салыштырмалуу.'],
+ ['Машина 20 м/с ылдамдык менен 30 с жүрдү. Канча жол басты?',['600 м','50 м','1,5 м'],0,'s = v · t = 20 · 30 = 600 м.']];
+let qi=0,qok=0;
+function test(){const tb=$('#tbox');
+ if(qi>=QS.length){const first=!st.done.test;if(first){st.done.test=1;addXP(qok*10)}
+  tb.innerHTML=`<div class="win"><div class="stars">${qok} / ${QS.length}</div><p class="sub" style="margin:6px auto">${qok===5?'Эң сонун! Тема толук өздөштүрүлдү.':qok>=3?'Жакшы натыйжа. Түшүнүк бөлүмүн дагы бир карап чык.':'Түшүнүк бөлүмүн кайра окуп, оюнду дагы ойноп көр.'}${first?' +'+qok*10+' XP':''}</p><div class="row" style="justify-content:center"><button class="btn y" id="tr">↻ Кайра өтүү</button><a class="btn" href="#home">Башка темалар →</a></div></div>`;
+  $('#tr').onclick=()=>{qi=0;qok=0;test()};return}
+ const [q,o,a,ex]=QS[qi];
+ tb.innerHTML=`<p class="sub" style="margin:0">Суроо ${qi+1} / ${QS.length}</p><p class="q">${q}</p><div class="opts">${o.map((x,i)=>`<button class="opt" data-i="${i}">${x}</button>`).join('')}</div><div class="fb" id="tf"></div>`;
+ tb.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,ok=i===a;if(ok)qok++;
+  tb.querySelectorAll('.opt').forEach(x=>x.disabled=true);b.classList.add(ok?'good':'bad');tb.querySelectorAll('.opt')[a].classList.add('good');
+  const f=$('#tf');f.className='fb show '+(ok?'g':'b');f.innerHTML=`<b>${ok?'Туура!':'Туура эмес.'}</b> ${ex}<div style="margin-top:10px"><button class="btn" id="qn">${qi<QS.length-1?'Кийинки суроо →':'Жыйынтык →'}</button></div>`;
+  $('#qn').onclick=()=>{qi++;test()}})}
+
+paintMe();route();round();lab();test();
+}
+</script>
+</body></html>

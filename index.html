@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c8102e'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='22' fill='%23fff'%3EФ%3C/text%3E%3C/svg%3E">
+<title>ФизОюн – 7-класс физика</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- cyrillic-ext: ң, ө, ү тамгалары үчүн шарт -->
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Rubik:wght@400;500;700;800&display=swap&subset=cyrillic-ext" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/src/boot.js"></script>
+</head>
+<body>
+<div class="orn" aria-hidden="true"></div>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="#home">Физ<span>Оюн</span></a>
+    <span class="tools">
+      <select id="lang" aria-label="Тил / Язык / Language"></select>
+      <button id="theme" class="tbtn"></button>
+      <a class="me" id="xp-badge" href="#me">⭐ 0 XP</a>
+    </span>
+    <i class="br" aria-hidden="true"></i>
+    <a class="l" href="#home" data-v="home" data-t>Башкы бет</a>
+    <!-- Темалар: ачылма тизме, main.js даяр темалар менен толтурат -->
+    <details class="menu" id="topics-menu">
+      <summary><span data-t>Темалар</span>&nbsp;▾</summary>
+      <div class="menu-list" id="topics-list"></div>
+    </details>
+    <a class="l" href="#labs" data-v="labs" data-icon="FlaskConical" data-t>Лаборатория</a>
+    <a class="l" href="#sims" data-v="sims" data-icon="Activity" data-t>Симулятор</a>
+    <a class="l" href="#games" data-v="games" data-icon="Gamepad2" data-t>Оюндар</a>
+    <a class="l" href="#ai" data-v="ai" data-icon="Bot" data-t>AI жардамчы</a>
+    <a class="l" href="#cabinet" data-v="cabinet" data-icon="User" data-t>Кабинет</a>
+  </nav>
+
+  <!-- Беттер ушул жерге main.js аркылуу коюлат -->
+  <div id="app"></div>
+
+  <footer data-t>ФизОюн — 7-класстын окуучулары үчүн физика. Аккаунтсуз прогресс ушул браузерде гана сакталат.</footer>
+</div>
+</body>
+</html>
