@@ -22,8 +22,9 @@ const text = (v, max) => (typeof v === 'string' && v.trim() && v.length <= max ?
 const GUEST = Object.freeze({ role: null, status: null, access: false });
 
 export function createApp({ ai, dist, env = process.env, fetchImpl = fetch }) {
-  const sbUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
-  const sbKey = env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || '';
+  // VITE_ менен башталган аттар да кабыл алынат (Vite долбоорлорундагы демейки аттар)
+  const sbUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const sbKey = (env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || '').trim();
   const configured = !!(sbUrl && sbKey);
   const sbOrigin = configured ? new URL(sbUrl).origin : '';
   const csp = ["default-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src https://fonts.gstatic.com',

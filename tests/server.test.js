@@ -59,6 +59,8 @@ test('жөндөөлөр: браузерге URL жана ачык ачкыч г
   assert.deepEqual(c, { supabaseUrl: SB, anonKey: 'anon-public-key' });
   const off = await serve(createAi({}), {});
   assert.deepEqual(await (await fetch(off + '/api/config')).json(), { supabaseUrl: null, anonKey: null });
+  const vite = await serve(createAi({}), { VITE_SUPABASE_URL: ' https://v.supabase.co/ ', VITE_SUPABASE_ANON_KEY: 'vite-key' });
+  assert.deepEqual(await (await fetch(vite + '/api/config')).json(), { supabaseUrl: 'https://v.supabase.co', anonKey: 'vite-key' });
   const csp = (await get('/')).headers.get('content-security-policy');
   assert.match(csp, /connect-src 'self' https:\/\/demo\.supabase\.co wss:\/\/demo\.supabase\.co/);
 });

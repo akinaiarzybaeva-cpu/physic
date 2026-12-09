@@ -41,6 +41,8 @@ npm run check:supabase # чыныгы Supabase долбоорунда урукс
 |---|---|
 | `SUPABASE_URL` | Supabase долбоорунун дареги (Project Settings → API) |
 | `SUPABASE_ANON_KEY` | Ачык `anon` / `publishable` ачкыч. Браузерге берилет, бул коопсуз: маалыматты RLS коргойт |
+
+`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` деген аттар да иштейт. Сервер аларды иштеп жатканда окуйт, ошондуктан ачкычты алмаштырганда сайтты кайра build кылуунун кереги жок, Render'де кайра иштетүү жетиштүү.
 | `ANTHROPIC_API_KEY` | AI жардамчы. Бош болсо, AI өчүк турат жана сайт муну ачык айтат |
 | `AI_DAILY_LIMIT` | Бир колдонуучунун күндүк суроолорунун чеги (демейки 30). Ар бир суроо API эсебинен акча алат |
 | `PORT` | Порт (демейки 3000) |
@@ -78,8 +80,9 @@ SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... SITE_URL=ht
 
 ## Render'ге жайгаштыруу
 
-1. Render → **New → Web Service** → GitHub'дагы ушул репозиторий.
-2. Runtime: Node. Build Command: `npm install && npm run build`. Start Command: `npm run server`.
+1. Эң оңой жолу: Render → **New → Blueprint** → ушул репозиторий. `render.yaml` баарын өзү жөндөйт, ачкычтарды гана сурайт.
+   Же колго: **New → Web Service** → репозиторий.
+2. Runtime: Node. Build Command: `npm install && npm run build`. Start Command: `npm run server`. Эски Static Site болсо, жаңысы иштегенден кийин өчүр.
 3. **Environment**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, керек болсо `ANTHROPIC_API_KEY` жана `AI_DAILY_LIMIT`. (`PORT`'ту Render өзү берет.)
 4. Deploy бүткөндөн кийин сайттын дарегин Supabase'тин Site URL / Redirect URLs бөлүмүнө жаз (жогорудагы 4-кадам).
 5. Текшер: `https://<сайт>/api/config` Supabase дарегин кайтарышы керек, ал эми `https://<сайт>/assets/p/…` файлы кирбеген адамга 401 берет.

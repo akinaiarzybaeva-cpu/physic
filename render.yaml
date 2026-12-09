@@ -1,0 +1,25 @@
+# Render Blueprint: Render → New → Blueprint → ушул репозиторий.
+# Сайт Web Service болушу керек (Static Site эмес): жабык сабактарды сервер (server/app.js) коргойт.
+# Ачкычтардын маанилери бул файлга жазылбайт (sync: false) — Render аларды биринчи жолу сурайт.
+services:
+  - type: web
+    name: fizoyun
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: master
+    buildCommand: npm install && npm run build
+    startCommand: npm run server
+    healthCheckPath: /api/config
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: AI_DAILY_LIMIT
+        value: "30"

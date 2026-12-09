@@ -24,12 +24,15 @@ let client;
 /** Supabase кардары же null (сервер жок же Supabase жөндөлгөн эмес). */
 export function getClient() {
   client ??= (async () => {
-    let cfg;
+    let cfg = {};
     try {
       const r = await fetch('/api/config');
-      if (!(r.headers.get('content-type') ?? '').includes('json')) return null; // серверсиз статикалык хостинг
-      cfg = await r.json();
-    } catch (e) { return null; }
+      if ((r.headers.get('content-type') ?? '').includes('json')) cfg = await r.json();
+    } catch (e) { /* сервер жок (мис. npm run dev гана) */ }
+    // Сервер бербесе — build учурундагы VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY (ачык ачкычтар гана)
+    const env = import.meta.env ?? {};
+    cfg.supabaseUrl ||= env.VITE_SUPABASE_URL;
+    cfg.anonKey ||= env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY;
     if (!cfg.supabaseUrl || !cfg.anonKey) return null;
     const { createClient } = await import('@supabase/supabase-js');
     return createClient(cfg.supabaseUrl, cfg.anonKey, {
