@@ -1,159 +1,122 @@
-/* Сервердин тесттери: npm test. Маалымат базасы эстутумда, AI — жасалма клиент менен (интернетсиз). */
+/* Сервердин тесттери: npm test. Supabase'тин ордуна жасалма fetch турат: ал токенге жараша my_access, ai_used жана
+   ai_take жоопторун берет. Бул сервердин өз логикасын гана текшерет (жабык файлдар, AI, каталар).
+   Маалымат базасынын эрежелери — tests/db.test.js, чыныгы Supabase — npm run check:supabase. */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../server/db.js';
+import { mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { createAi } from '../server/ai.js';
 import { createApp } from '../server/app.js';
 
+const SB = 'https://demo.supabase.co';
+const ENV = { SUPABASE_URL: SB, SUPABASE_ANON_KEY: 'anon-public-key' };
+const tok = (name) => `token-${name}-0123456789abcdef`;
+/** Supabase'теги абал: токен → профиль. Тест учурунда өзгөртүлөт (админ уруксат берди/алды). */
+const users = {
+  [tok('pending')]: { role: 'student', status: 'pending' },
+  [tok('approved')]: { role: 'student', status: 'approved' },
+  [tok('suspended')]: { role: 'student', status: 'suspended' },
+  [tok('teacher')]: { role: 'teacher', status: 'approved' },
+};
+const usage = {};
+const calls = [];
+async function fakeFetch(url, opts) {
+  const token = opts.headers.Authorization.slice(7);
+  calls.push([url.replace(SB, ''), opts.headers.apikey]);
+  const u = users[token];
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  if (!u) return json(401, { message: 'JWT expired' });
+  const access = u.role === 'teacher' || u.role === 'admin' || u.status === 'approved';
+  const name = url.split('/rpc/')[1];
+  if (name === 'my_access') return json(200, { role: u.role, status: u.status, access });
+  if (!access) return json(403, { code: '42501', message: 'forbidden' });
+  if (name === 'ai_used') return json(200, usage[token] ?? 0);
+  if (name === 'ai_take') { usage[token] = (usage[token] ?? 0) + 1; return json(200, usage[token]); }
+  return json(404, {});
+}
+
+const dist = mkdtempSync(join(tmpdir(), 'fizoyun-dist-'));
+mkdirSync(join(dist, 'assets', 'p'), { recursive: true });
+writeFileSync(join(dist, 'index.html'), '<!doctype html><title>ФизОюн</title>');
+writeFileSync(join(dist, 'assets', 'main-1.js'), 'export const open = 1;');
+writeFileSync(join(dist, 'assets', 'p', 'kirishuu-1.js'), 'export default "жабык сабак";');
+
 const servers = [];
-async function serve(ai, env = { TEACHER_CODE: 'мугалим-коду' }) {
-  const s = createApp({ db: openDb(':memory:'), ai, dist: 'dist', env });
+async function serve(ai, env = ENV) {
+  const s = createApp({ ai, dist, env, fetchImpl: fakeFetch });
   await new Promise((r) => { s.listen(0, '127.0.0.1', r); });
   servers.push(s);
   return `http://127.0.0.1:${s.address().port}`;
 }
-const client = (base) => {
-  let cookie = '';
-  return async (method, path, body, headers = {}) => {
-    const r = await fetch(base + path, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), cookie, ...headers }, body: body && JSON.stringify(body) });
-    const set = r.headers.get('set-cookie');
-    if (set) cookie = set.split(';')[0];
-    const raw = await r.text();
-    let data;
-    try { data = JSON.parse(raw); } catch { data = raw; }
-    return { status: r.status, data, set };
-  };
-};
-const reg = (c, role, login, code) => c('POST', '/api/register', { role, name: `Аты ${login}`, login, password: 'parol-12345', code });
-
-let base, teacher, other, pupil, pupil2, cls, testId, taskId;
-before(async () => {
-  base = await serve(createAi({}));
-  [teacher, other, pupil, pupil2] = [1, 2, 3, 4].map(() => client(base));
-  assert.equal((await reg(teacher, 'teacher', 'teacher1', 'мугалим-коду')).status, 200);
-  assert.equal((await reg(other, 'teacher', 'teacher2', 'мугалим-коду')).status, 200);
-  cls = (await teacher('POST', '/api/classes', { name: '7-А' })).data;
-  assert.equal((await reg(pupil, 'student', 'pupil1', cls.code)).status, 200);
-  assert.equal((await reg(pupil2, 'student', 'pupil2', cls.code.toLowerCase())).status, 200);
-});
+let base;
+before(async () => { base = await serve(createAi({})); });
 after(() => servers.forEach((s) => { s.closeAllConnections(); s.close(); }));
+const get = (path, token, how = 'bearer') => fetch(base + path, { headers: token ? (how === 'cookie' ? { cookie: `fz_at=${token}` } : { authorization: `Bearer ${token}` }) : {} });
 
-test('катталуу: код, логин, пароль текшерилет', async () => {
-  const c = client(base);
-  assert.equal((await reg(c, 'teacher', 'fake', 'ката')).data.error, 'bad_teacher_code');
-  assert.equal((await reg(c, 'student', 'fake', 'ЖОККОД')).data.error, 'bad_class_code');
-  assert.equal((await reg(c, 'student', 'pupil1', cls.code)).data.error, 'login_taken');
-  assert.equal((await reg(c, 'student', 'а б', cls.code)).data.error, 'bad_login_format');
-  assert.equal((await c('POST', '/api/register', { role: 'student', name: 'А', login: 'abc', password: '123', code: cls.code })).data.error, 'bad_password');
-  const closed = client(await serve(createAi({}), {}));
-  assert.equal((await reg(closed, 'teacher', 'abc', '')).data.error, 'teacher_closed');
+test('жөндөөлөр: браузерге URL жана ачык ачкыч гана берилет', async () => {
+  const c = await (await get('/api/config')).json();
+  assert.deepEqual(c, { supabaseUrl: SB, anonKey: 'anon-public-key' });
+  const off = await serve(createAi({}), {});
+  assert.deepEqual(await (await fetch(off + '/api/config')).json(), { supabaseUrl: null, anonKey: null });
+  const csp = (await get('/')).headers.get('content-security-policy');
+  assert.match(csp, /connect-src 'self' https:\/\/demo\.supabase\.co wss:\/\/demo\.supabase\.co/);
 });
 
-test('кирүү, чыгуу, cookie жана бөтөн сайттан суроо', async () => {
-  const c = client(base);
-  assert.equal((await c('POST', '/api/login', { login: 'pupil1', password: 'ката' })).status, 401);
-  const r = await c('POST', '/api/login', { login: 'PUPIL1', password: 'parol-12345' });
-  assert.equal(r.data.user.role, 'student');
-  assert.match(r.set, /HttpOnly; SameSite=Strict/);
-  assert.equal(JSON.stringify(r.data).includes('pass'), false);
-  assert.equal((await c('POST', '/api/logout', {}, { origin: 'http://evil.example' })).status, 403);
-  await c('POST', '/api/logout', {});
-  assert.equal((await c('GET', '/api/me')).data.user, null);
+test('ачык файлдар баарына берилет', async () => {
+  assert.equal((await get('/')).status, 200);
+  const r = await get('/assets/main-1.js');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('cache-control'), /immutable/);
 });
 
-test('паролду тандоо чектелет', async () => {
-  const c = client(base);
-  let last;
-  for (let i = 0; i < 14; i++) last = await c('POST', '/api/login', { login: 'nobody', password: 'x' + i });
-  assert.equal(last.status, 429);
+test('жабык мазмун: конок, күтүүдөгү жана токтотулган окуучу ала албайт', async () => {
+  const path = '/assets/p/kirishuu-1.js';
+  assert.deepEqual([(await get(path)).status, (await (await get(path)).json()).error], [401, 'need_login']);
+  assert.equal((await get(path, tok('pending'))).status, 403);
+  assert.equal((await get(path, tok('suspended'), 'cookie')).status, 403);
+  assert.equal((await get(path, 'token-fake-0123456789abcdef')).status, 401, 'жасалма токен');
+  const ok = await get(path, tok('approved'), 'cookie');
+  assert.equal(ok.status, 200);
+  assert.equal(await ok.text(), 'export default "жабык сабак";');
+  assert.equal(ok.headers.get('cache-control'), 'private, no-store');
+  assert.equal((await get(path, tok('teacher'))).status, 200);
+  assert.ok(calls.every(([, key]) => key === 'anon-public-key'), 'сервер ачык ачкычты гана колдонот');
 });
 
-test('ролдор жана ээлик', async () => {
-  assert.equal((await client(base)('GET', '/api/classes')).status, 401);
-  assert.equal((await pupil('GET', '/api/classes')).status, 403);
-  assert.equal((await teacher('GET', '/api/ranking')).status, 403);
-  assert.equal((await other('GET', `/api/classes/${cls.id}`)).status, 404);
-  assert.equal((await other('DELETE', `/api/classes/${cls.id}`)).status, 404);
-  const { id } = (await teacher('GET', `/api/classes/${cls.id}`)).data.students[0];
-  assert.equal((await other('DELETE', `/api/students/${id}`)).status, 404);
-  assert.equal((await other('POST', `/api/students/${id}`, { password: 'uurdalgan-parol' })).status, 404);
-  assert.equal((await teacher('DELETE', `/api/classes/${cls.id}`)).data.error, 'class_not_empty');
+test('админ уруксатты алса, кэш бүткөндөн кийин файл жабылат', async () => {
+  const path = '/assets/p/kirishuu-1.js';
+  const t = tok('approved');
+  assert.equal((await get(path, t)).status, 200);
+  users[t] = { role: 'student', status: 'suspended' };
+  await new Promise((r) => { setTimeout(r, 5100); });
+  assert.equal((await get(path, t)).status, 403);
+  users[t] = { role: 'student', status: 'approved' };
+  await new Promise((r) => { setTimeout(r, 5100); });
 });
 
-test('прогресс, рейтинг жана бузук маалымат', async () => {
-  const data = { xp: 120, lessons: { 5: 1 }, tests: { 5: { ok: 4, total: 5 }, '<img>': { ok: 1, total: 1 }, 6: { ok: '<b>', total: 5 } } };
-  assert.equal((await pupil('PUT', '/api/progress', { data })).status, 200);
-  assert.deepEqual((await pupil('GET', '/api/progress')).data.data, data);
-  assert.equal((await pupil('PUT', '/api/progress', { data: { xp: -1 } })).status, 400);
-  const r = (await pupil2('GET', '/api/ranking')).data;
-  assert.equal(r.place, 2);
-  assert.equal(r.total, 2);
-  assert.deepEqual(r.rows.map((x) => [x.xp, x.me]), [[120, false], [0, true]]);
-  const s = (await teacher('GET', `/api/classes/${cls.id}`)).data.students.find((x) => x.login === 'pupil1');
-  assert.deepEqual(s.tests, [[5, 4, 5]]);
-  assert.equal(s.avg, 80);
-});
-
-test('тест түзүү → тапшыруу → текшерүү', async () => {
-  const questions = [{ q: 'v = ?', type: 'choice', options: ['s / t', 's · t'], answer: 0 }, { q: 'Инерция деген эмне?', type: 'open' }];
-  assert.equal((await teacher('POST', '/api/tests', { title: 'Бош', questions: [] })).data.error, 'bad_test');
-  testId = (await teacher('POST', '/api/tests', { title: 'Кыймыл', questions })).data.id;
-  assert.ok(testId);
-  assert.equal((await other('POST', '/api/assignments', { classId: cls.id, testId })).status, 404);
-  taskId = (await teacher('POST', '/api/assignments', { classId: cls.id, testId, due: '2027-01-15' })).data.id;
-  assert.equal((await teacher('DELETE', `/api/tests/${testId}`)).data.error, 'test_used');
-
-  const shown = (await pupil('GET', `/api/my/assignments/${taskId}`)).data;
-  assert.equal(shown.questions.some((q) => 'answer' in q), false, 'туура жооп алдын ала берилбейт');
-  assert.equal((await pupil('POST', `/api/my/assignments/${taskId}`, { answers: [0, 'Ылдамдыгын сактоо'] })).status, 200);
-  assert.equal((await pupil('POST', `/api/my/assignments/${taskId}`, { answers: [0, ''] })).data.error, 'already_sent');
-  assert.deepEqual((await pupil('GET', '/api/my/assignments')).data.list[0].score, { ok: 1, total: 2, pending: true });
-
-  const sub = (await teacher('GET', `/api/assignments/${taskId}`)).data.students.find((s) => s.submission).submission;
-  assert.equal((await other('POST', `/api/submissions/${sub.id}`, { points: [1, 1] })).status, 404);
-  assert.equal((await teacher('POST', `/api/submissions/${sub.id}`, { points: [0, 1], comment: 'Жакшы!' })).status, 200);
-  const done = (await pupil('GET', '/api/my/assignments')).data.list[0];
-  assert.deepEqual(done.score, { ok: 2, total: 2, pending: false }, 'тандоо суроосунун упайы өзгөрбөйт');
-  assert.equal(done.comment, 'Жакшы!');
-});
-
-test('башка класстын окуучусу тапшырманы көрбөйт', async () => {
-  const c2 = (await other('POST', '/api/classes', { name: '7-Б' })).data;
-  const stranger = client(base);
-  await reg(stranger, 'student', 'stranger', c2.code);
-  assert.equal((await stranger('GET', `/api/my/assignments/${taskId}`)).status, 404);
-  assert.equal((await stranger('GET', '/api/ranking')).data.rows.length, 1);
-});
-
-test('сабак тапшырмасы прогресстен белгиленет', async () => {
-  await teacher('POST', '/api/assignments', { classId: cls.id, lesson: 5 });
-  assert.equal((await teacher('POST', '/api/assignments', { classId: cls.id, lesson: 69 })).status, 400);
-  assert.equal((await pupil('GET', '/api/my/assignments')).data.list[0].done, true);
-  assert.equal((await pupil2('GET', '/api/my/assignments')).data.list[0].done, false);
-});
-
-test('мугалим паролду жаңыртса, эски сессия жабылат', async () => {
-  const s = (await teacher('GET', `/api/classes/${cls.id}`)).data.students.find((x) => x.login === 'pupil2');
-  assert.equal((await teacher('POST', `/api/students/${s.id}`, { password: 'jany-parol-1' })).status, 200);
-  assert.equal((await pupil2('GET', '/api/ranking')).status, 401);
-  assert.equal((await pupil2('POST', '/api/login', { login: 'pupil2', password: 'jany-parol-1' })).status, 200);
+test('Supabase жөндөлбөсө, жабык мазмунду эч ким ала албайт', async () => {
+  const off = await serve(createAi({}), {});
+  assert.equal((await fetch(off + '/assets/p/kirishuu-1.js', { headers: { authorization: `Bearer ${tok('teacher')}` } })).status, 401);
 });
 
 test('бузук суроолор серверди кулатпайт', async () => {
-  const r = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
+  const r = await fetch(`${base}/api/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
   assert.equal(r.status, 400);
-  assert.equal((await pupil('GET', '/api/jok')).status, 404);
-  assert.equal((await pupil('GET', '/..%2fpackage.json')).status, 404);
-  assert.equal((await pupil('GET', '/%E0%A4%A')).status, 400);
+  assert.equal((await get('/api/jok')).status, 404);
+  assert.equal((await get('/..%2fpackage.json')).status, 404);
+  assert.equal((await get('/assets/p/..%2f..%2findex.html')).status, 200, 'папкадан чыгуу жолу жабык файлга тийбейт');
+  assert.equal((await get('/%E0%A4%A')).status, 400);
+  assert.equal((await fetch(`${base}/api/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json', origin: 'http://evil.example' }, body: '{}' })).status, 403);
 });
 
 test('AI: ачкычсыз өчүк экенин ачык айтат', async () => {
-  assert.equal((await pupil('GET', '/api/ai')).data.ready, false);
-  const r = await pupil('POST', '/api/ai', { messages: [{ role: 'user', content: 'Салам' }] });
-  assert.deepEqual([r.status, r.data.error], [503, 'ai_off']);
+  assert.equal((await (await get('/api/ai')).json()).ready, false);
+  const r = await fetch(`${base}/api/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'Салам' }] }) });
+  assert.deepEqual([r.status, (await r.json()).error], [503, 'ai_off']);
 });
 
-test('AI: жооп агымы, күндүк чек жана ката', async () => {
+test('AI: уруксат, жооп агымы, күндүк чек жана ката', async () => {
   let sent;
   let broken = false;
   const fake = { beta: { messages: { stream(params) {
@@ -167,16 +130,20 @@ test('AI: жооп агымы, күндүк чек жана ката', async () 
     };
   } } } };
   const url = await serve(createAi({ AI_DAILY_LIMIT: '2' }, fake));
-  const t = client(url);
-  const ask = () => t('POST', '/api/ai', { lang: 'ky', messages: [{ role: 'user', content: 'Күч эмне?' }] });
+  const ask = async (token) => {
+    const r = await fetch(url + '/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ lang: 'ky', messages: [{ role: 'user', content: 'Күч эмне?' }] }) });
+    const raw = await r.text();
+    return { status: r.status, raw, error: raw.startsWith('{"error"') ? JSON.parse(raw).error : null };
+  };
   assert.equal((await ask()).status, 401);
-  await reg(t, 'teacher', 'teacher1', 'мугалим-коду');
-  const lines = (await ask()).data.trim().split('\n').map((x) => JSON.parse(x));
+  assert.equal((await ask(tok('pending'))).error, 'need_approval');
+  const t = tok('teacher');
+  const lines = (await ask(t)).raw.trim().split('\n').map((x) => JSON.parse(x));
   assert.deepEqual(lines, [{ text: 'Күч ' }, { text: 'деген эмне?' }, { done: 'end_turn' }]);
   assert.match(sent.system, /guiding questions/);
   broken = true;
-  assert.equal((await ask()).data.error, 'ai_failed');
+  assert.match((await ask(t)).raw, /ai_failed/);
   broken = false;
-  assert.equal((await ask()).status, 200, 'ишке ашпаган суроо чекке кирбейт');
-  assert.equal((await ask()).data.error, 'ai_limit');
+  assert.equal((await ask(t)).status, 200, 'ишке ашпаган суроо чекке кирбейт');
+  assert.equal((await ask(t)).error, 'ai_limit');
 });

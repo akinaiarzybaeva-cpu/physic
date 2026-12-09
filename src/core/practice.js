@@ -12,8 +12,12 @@ import { choiceQuiz, feedback } from './ui.js';
 import { XP_PER_CORRECT } from './topic.js';
 import { SECTIONS } from '../data/lessons.js';
 import { t as tr } from './i18n.js';
+import { PUBLIC_LESSONS } from './access.js';
 
 const files = import.meta.glob('../lessons/ky/practice/*.js');
+// Ачык сабактын тапшырмалары өзүнчө файлда: бөлүмдүн жабык файлы конокко жүктөлбөйт (core/access.js)
+const openFile = () => import('../lessons/ky/open/practice.js');
+const isOpen = (from, to) => PUBLIC_LESSONS.some((n) => n >= from && n <= to);
 
 export const XP_PER_TASK = 5;
 /** Тесттен өтүү үчүн керектүү үлүш. */
@@ -34,7 +38,8 @@ export const shuffle = (arr) => {
 
 /** Бөлүмдүн (же бардык бөлүмдөрдүн) тест суроолору — оюндар үчүн. */
 export async function loadTests(sectionId) {
-  const mods = await Promise.all(SECTIONS.filter((s) => !sectionId || s.id === sectionId).map((s) => files[`../lessons/ky/practice/${s.id}.js`]()));
+  const list = SECTIONS.filter((s) => !sectionId || s.id === sectionId);
+  const mods = await Promise.all([...list.map((s) => files[`../lessons/ky/practice/${s.id}.js`]()), ...(list.some((s) => isOpen(s.from, s.to)) ? [openFile()] : [])]);
   return mods.flatMap((m) => Object.values(m.default)).flatMap((l) => l.test);
 }
 
@@ -47,9 +52,11 @@ export function toChoice([q, right, w1, w2, explain]) {
 /** Сабактын тапшырмалары (ачкычы менен) жана тест суроолорун берүүчү функция. */
 export async function loadPractice(n) {
   const [from, to] = POOLS[n] || [n, n];
-  const mods = await Promise.all(SECTIONS.filter((s) => s.from <= to && s.to >= from)
-    .map((s) => files[`../lessons/ky/practice/${s.id}.js`]()));
-  const lessons = mods.flatMap((m) => Object.entries(m.default)).filter(([k]) => +k >= from && +k <= to);
+  // Ачык сабак гана керек болсо, бөлүмдүн жабык файлы жүктөлбөйт
+  const onlyOpen = Array.from({ length: to - from + 1 }, (_, i) => from + i).every((k) => PUBLIC_LESSONS.includes(k));
+  const mods = await Promise.all([...(onlyOpen ? [] : SECTIONS.filter((s) => s.from <= to && s.to >= from)
+    .map((s) => files[`../lessons/ky/practice/${s.id}.js`]())), ...(isOpen(from, to) ? [openFile()] : [])]);
+  const lessons = mods.flatMap((m) => Object.entries(m.default)).filter(([k]) => +k >= from && +k <= to).sort(([a], [b]) => a - b);
   const tasks = lessons.flatMap(([k, l]) => l.tasks.map((task, i) => ({ key: `${k}-${i}`, task })));
   const test = lessons.flatMap(([, l]) => l.test);
   return POOLS[n]

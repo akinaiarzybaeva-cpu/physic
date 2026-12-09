@@ -1,6 +1,7 @@
 /* ФизОюн — баштоо жана hash-маршрутизация.
    Маршруттар: #home (же бош), #lesson/<n>, #topic/<slug>, #labs, #lab/<id>, #sims, #sim/<id>,
-   #games, #game/<id>[/<бөлүм>], #me, #ai, #cabinet.
+   #games, #game/<id>[/<бөлүм>], #me, #ai, #login, #register, #forgot, #reset, #account, #teacher, #admin.
+   Ар бир маршруттун уруксаты core/access.js боюнча текшерилет; уруксат жок болсо, беттин ордуна кулпу экраны чыгат.
    Ар бир бет биринчи ачылганда бир жолу курулат, кийин жашырылып/көрсөтүлөт —
    ошондуктан оюндун абалы башка бетке өтүп кайтканда сакталат. */
 import * as progress from './core/progress.js';
@@ -14,6 +15,7 @@ import { kyOnly, LANGS, lang, setLang, t } from './core/i18n.js';
 import { icon } from './core/icons.js';
 import { watchGoals } from './core/goals.js';
 import * as account from './core/account.js';
+import { can } from './core/access.js';
 
 // topics/<slug>/index.js файлдары автоматтык түрдө табылат ("_" менен башталган папкалар — шаблон, кирбейт).
 const topicLoaders = import.meta.glob(['./topics/*/index.js', '!./topics/_*/index.js']);
@@ -30,7 +32,10 @@ function pageOf(h) {
   if (name === 'game' && has(GAMES, id) && (!extra || has(SECTIONS, extra))) return { tab: 'games', mount: async (v) => (await import('./pages/game.js')).mountGame(v, id, extra) };
   if (h === 'me') return { tab: h, mount: async (v) => (await import('./pages/me.js')).mountMe(v) };
   if (h === 'ai') return { tab: h, mount: async (v) => (await import('./pages/ai.js')).mountAi(v) };
-  if (h === 'cabinet') return { tab: h, mount: async (v) => (await import('./pages/cabinet.js')).mountCabinet(v) };
+  if (['login', 'register', 'forgot', 'reset'].includes(h)) return { tab: 'account', open: true, mount: async (v) => (await import('./pages/auth.js')).mountAuth(v, h) };
+  if (h === 'account') return { tab: h, need: 'account', mount: async (v) => (await import('./pages/account.js')).mountAccount(v) };
+  if (h === 'teacher') return { tab: 'account', need: 'teacher', mount: async (v) => (await import('./pages/teacher.js')).mountTeacher(v) };
+  if (h === 'admin') return { tab: 'account', need: 'admin', mount: async (v) => (await import('./pages/admin.js')).mountAdmin(v) };
   return null;
 }
 
@@ -45,12 +50,30 @@ function parseHash() {
   return { key: 'home' };
 }
 
+/** Маршрутка эмне керек: { lesson: n }, 'learn', 'teacher', 'admin', 'account' же null (баарына ачык). */
+function needOf(r) {
+  if (r.lesson) return { lesson: r.lesson };
+  if (r.slug) return 'learn';
+  if (r.page) return r.page.need ?? (r.page.open || ['me'].includes(r.key) ? null : 'learn');
+  return null;
+}
+
 async function route() {
-  // Эски шилтемелер (#kyimyl, #tygyzdyk …) → #topic/<slug>
+  // Эски шилтемелер (#kyimyl, #tygyzdyk …) → #topic/<slug>, #cabinet → #account
   const legacy = location.hash.slice(1);
   if (legacy && topicLoaders[`./topics/${legacy}/index.js`]) history.replaceState(null, '', '#topic/' + legacy);
+  if (legacy === 'cabinet') history.replaceState(null, '', '#account');
+  await account.restore(); // сессия калыбына келмейинче уруксатты чечпейбиз
 
   const r = parseHash();
+  const need = needOf(r);
+  const user = account.getUser();
+  if (need === 'account' && !user) { location.replace('#login'); return; }
+  if (need && !can(user, need)) {
+    // Уруксат жок: мазмундун модулу жүктөлбөйт, анын ордуна кулпу экраны
+    r.key += ':locked';
+    r.locked = typeof need === 'string' ? need : 'learn';
+  }
   let view = views.get(r.key);
   if (view?.hidden) view.reopen?.();
   if (!view) {
@@ -59,7 +82,10 @@ async function route() {
     view.hidden = true;
     app.append(view);
     views.set(r.key, view);
-    if (r.slug) {
+    if (r.locked) {
+      view.dataset.locked = '1';
+      (await import('./pages/locked.js')).mountLocked(view, r.locked);
+    } else if (r.slug) {
       const mod = await topicLoaders[`./topics/${r.slug}/index.js`]();
       mod.default.mount(view);
       view.insertAdjacentHTML('afterbegin', kyOnly());
@@ -71,7 +97,7 @@ async function route() {
       mountHome(view);
     }
   }
-  if (parseHash().key !== r.key) return; // жүктөлүп жатканда колдонуучу башка бетке өтүп кетти
+  if (parseHash().key !== r.key.replace(/:locked$/, '')) return; // жүктөлүп жатканда колдонуучу башка бетке өтүп кетти
   for (const [k, v] of views) v.hidden = k !== r.key;
   document.querySelectorAll('nav a.l').forEach((a) => a.classList.toggle('on', a.dataset.v === (r.page?.tab ?? r.key)));
   menu.classList.toggle('on', !!(r.slug || r.lesson));
@@ -147,6 +173,16 @@ document.addEventListener('click', (e) => {
   }
 });
 
+/* Кирүү же чыгуу: кулпуланган беттер кайра текшерилет, «Кабинет» шилтемеси жаңырат */
+const cab = document.querySelector('nav a[data-v="account"]');
+const paintCab = (u) => { cab.lastChild.textContent = u ? (u.first_name || t('Кабинет')) : t('Кирүү'); };
+let booted = false;
+account.onUser((u) => {
+  paintCab(u);
+  if (!booted) return; // биринчи маршрут сессияны өзү күтөт
+  for (const [k, v] of views) if (v.dataset.locked) { v.remove(); views.delete(k); }
+  route();
+});
+
 watchGoals();
-route();
-account.restore();
+route().then(() => { booted = true; paintCab(account.getUser()); });

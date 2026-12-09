@@ -3,7 +3,7 @@
 import { lang, t } from '../core/i18n.js';
 import { api, errorText, request } from '../core/api.js';
 import { esc } from '../core/ui.js';
-import { getUser, onUser } from '../core/account.js';
+import { accessToken, getUser, onUser, restore } from '../core/account.js';
 
 /** Жооптогу **калың** жазууну гана колдойбуз, калганы таза текст. */
 const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
@@ -19,13 +19,17 @@ export function mountAi(root) {
     if (busy || messages.length) return;
     box.innerHTML = `<p class="sub">${t('Текшерилүүдө…')}</p>`;
     let s;
-    try { s = await api('GET', 'ai'); } catch (e) { box.innerHTML = `<h2>${t('AI туташкан эмес')}</h2><p>${e.message}</p>`; return; }
+    try { await restore(); s = await api('GET', 'ai', null, { token: accessToken() }); } catch (e) { box.innerHTML = `<h2>${t('AI туташкан эмес')}</h2><p>${e.message}</p>`; return; }
     if (!s.ready) {
       box.innerHTML = `<h2>${t('AI азырынча туташтырылган эмес')}</h2><p>${t('Сервер иштеп жатат, бирок AI кызматынын ачкычы коюлган эмес. Аны сайттын администратору туташтырат:')}</p><ol class="llist"><li>${t('.env.example файлын .env деп көчүр.')}</li><li>${t('ANTHROPIC_API_KEY сабына Claude API ачкычын жаз.')}</li><li>${t('Серверди кайра иштет: npm start')}</li></ol>`;
       return;
     }
     if (!getUser() && !s.user) {
-      box.innerHTML = `<p>${t('AI жардамчы аккаунту барлар үчүн ачык.')}</p><a class="btn y" href="#cabinet">${t('Кирүү же катталуу')}</a>`;
+      box.innerHTML = `<p>${t('AI жардамчы аккаунту барлар үчүн ачык.')}</p><a class="btn y" href="#login">${t('Кирүү')}</a> <a class="btn" href="#register">${t('Катталуу')}</a>`;
+      return;
+    }
+    if (!s.access) {
+      box.innerHTML = `<p>${t('AI жардамчы администратор уруксат берген аккаунттар үчүн ачык.')}</p><a class="btn" href="#account">${t('Аккаунтум')}</a>`;
       return;
     }
     chat(s.limit);
@@ -57,7 +61,7 @@ export function mountAi(root) {
       let reply = '';
       let error = '';
       try {
-        const res = await request('POST', 'ai', { messages: messages.slice(-19), lang });
+        const res = await request('POST', 'ai', { messages: messages.slice(-19), lang }, { token: accessToken() });
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let rest = '';
         for (;;) {

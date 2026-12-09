@@ -1,10 +1,10 @@
 /* Жеке прогресс: деңгээл, күндүк тапшырмалар, медалдар, бөлүмдөр, рейтинг жана тарых. */
 import { lang, t } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
-import { api } from '../core/api.js';
+import { AppError } from '../core/api.js';
 import { esc, starsText } from '../core/ui.js';
 import * as progress from '../core/progress.js';
-import { getUser, onUser } from '../core/account.js';
+import { db, getUser, onUser, restore } from '../core/account.js';
 import { DAILY_XP, MEDALS, dailyGoals } from '../core/goals.js';
 import { SECTIONS, lessonsIn } from '../data/lessons.js';
 import { GAMES } from '../data/games.js';
@@ -52,14 +52,20 @@ export function mountMe(root) {
 
   async function rank() {
     const box = ref('rank');
-    if (getUser()?.role !== 'student') {
-      box.innerHTML = `<p class="sub">${t('Рейтинг окуучунун аккаунту менен иштейт: класстын коду менен катталсаң, классташтарың менен салыштыра аласың.')}</p><a class="btn y" href="#cabinet">${t('Кирүү же катталуу')}</a>`;
+    await restore();
+    const u = getUser();
+    if (!u) {
+      box.innerHTML = `<p class="sub">${t('Рейтинг аккаунт менен иштейт: катталып, администратор уруксат бергенден кийин башка окуучулар менен салыштыра аласың.')}</p><a class="btn y" href="#login">${t('Кирүү')}</a> <a class="btn" href="#register">${t('Катталуу')}</a>`;
       return;
     }
     try {
-      const r = await api('GET', 'ranking');
-      box.innerHTML = `<p>${t('Бардык окуучулардын ичинде орду')}: <b>${r.place} / ${r.total}</b></p><ol class="rank">${r.rows.map((x) => `<li${x.me ? ' class="me-row"' : ''}><span>${esc(x.name)}</span><b>${x.xp} XP</b></li>`).join('')}</ol>`;
-    } catch (e) { box.innerHTML = `<p class="sub">${e.message}</p>`; }
+      const { data, error } = await db().rpc('leaderboard');
+      if (error) throw AppError.from(error);
+      const rows = data?.rows ?? [];
+      box.innerHTML = rows.length
+        ? `${data.me ? `<p>${t('Бардык окуучулардын ичинде орду')}: <b>${data.me} / ${data.total}</b></p>` : `<p class="sub">${t('Рейтингде уруксат алган окуучулар гана көрүнөт.')}</p>`}<ol class="rank">${rows.map((x) => `<li${x.me ? ' class="me-row"' : ''}><span>${esc(x.name)}</span><b>${x.xp} XP</b></li>`).join('')}</ol>`
+        : `<p class="sub">${t('Рейтинг азырынча бош.')}</p>`;
+    } catch (e) { box.innerHTML = `<p class="sub">${AppError.from(e).message}</p>`; }
   }
 
   ref('reset').onclick = () => {

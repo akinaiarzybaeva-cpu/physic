@@ -3,6 +3,9 @@
 import { LESSONS, SECTIONS, lessonsIn } from '../data/lessons.js';
 import * as progress from './progress.js';
 import { lang, t } from './i18n.js';
+import { icon } from './icons.js';
+import { can } from './access.js';
+import { getUser, onUser } from './account.js';
 
 const STATUSES = [['all', t('Баары')], ['todo', t('Өтүлө элек')], ['done', t('Өтүлгөн')]];
 
@@ -18,6 +21,9 @@ export function matches(lesson, query) {
 }
 
 function lessonCard(l) {
+  if (!can(getUser(), { lesson: l.n })) {
+    return `<a class="tc ls locked" href="#lesson/${l.n}" aria-label="${t('{n}-сабак', { n: l.n })}: ${t('жабык')}"><span class="n">№ ${l.n}</span><h3>${t(l.title)}</h3>${lang === 'ky' ? `<p>${l.short}</p>` : ''}<span class="st"><span>${icon('Lock', 16)} ${t('Жабык')}</span></span></a>`;
+  }
   const done = progress.isLessonDone(l);
   const stars = l.topic ? '★'.repeat(progress.getStars(l.topic)) : '';
   const status = done ? `<span class="done">✓ ${t('Өтүлдү')} ${stars}</span>` : `<span>${l.topic ? `${t('Оюн бар')} ${stars}` : t('Өтүлө элек')}</span>`;
@@ -80,5 +86,6 @@ export function mountCatalog(box) {
     paint();
   });
   progress.onChange(paint);
+  onUser(paint);
   paint();
 }

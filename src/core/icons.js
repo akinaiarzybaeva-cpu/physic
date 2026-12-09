@@ -2,13 +2,13 @@
 import {
   Activity, ArrowDown, Award, Bot, Brain, Car, CircleHelp, CircuitBoard, Droplets, Flame, FlaskConical, Gamepad2, Gauge, Globe,
   GraduationCap, House, Image, Lightbulb, Map as MapIcon, Moon, MoveRight, Orbit, Puzzle, Rocket, Scale, SearchX, Sigma, Star, Sun, SunMoon,
-  Target, Timer, Trophy, User, Weight, Zap,
+  Target, Timer, Trophy, User, Weight, Zap, Lock, Eye, EyeOff, ShieldCheck, LogOut, Upload,
 } from 'lucide';
 
 const ICONS = {
   Activity, ArrowDown, Award, Bot, Brain, Car, CircleHelp, CircuitBoard, Droplets, Flame, FlaskConical, Gamepad2, Gauge, Globe,
   GraduationCap, House, Image, Lightbulb, Map: MapIcon, Moon, MoveRight, Orbit, Puzzle, Rocket, Scale, SearchX, Sigma, Star, Sun, SunMoon,
-  Target, Timer, Trophy, User, Weight, Zap,
+  Target, Timer, Trophy, User, Weight, Zap, Lock, Eye, EyeOff, ShieldCheck, LogOut, Upload,
 };
 
 export function icon(name, size = 20) {

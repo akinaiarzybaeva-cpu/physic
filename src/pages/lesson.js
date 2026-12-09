@@ -14,8 +14,11 @@ import { LABS, SIMS } from '../data/labs.js';
 import { mountLessonGame } from '../core/play.js';
 import { mountLab } from '../core/model.js';
 import { loadPractice, mountTasks, mountTest } from '../core/practice.js';
+import { PUBLIC_LESSONS } from '../core/access.js';
 
 const contents = import.meta.glob('../lessons/ky/*.js');
+// 1-сабак баарына ачык, ошондуктан анын мазмуну бөлүмдүн жабык файлынан бөлүнгөн (core/access.js)
+const openContent = () => import('../lessons/ky/open/lesson.js');
 const plays = import.meta.glob('../lessons/ky/play/[0-9]*.js');
 const playOf = (n) => plays[`../lessons/ky/play/${String(n).padStart(2, '0')}.js`];
 
@@ -94,7 +97,7 @@ ${l.note && lang === 'ky' ? `<div class="ex"><b>Сабакта каралат:</
   const content = root.querySelector('[data-ref="content"]');
   async function load() {
     try {
-      const [mod, practice, play] = await Promise.all([contents[`../lessons/ky/${sectionOf(n).id}.js`](), loadPractice(n), playOf(n)?.()]);
+      const [mod, practice, play] = await Promise.all([PUBLIC_LESSONS.includes(n) ? openContent() : contents[`../lessons/ky/${sectionOf(n).id}.js`](), loadPractice(n), playOf(n)?.()]);
       const c = mod.default[n];
       const ps = parts(l, c, play);
       const id = (p) => `lesson-${n}-${p}`;
