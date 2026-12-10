@@ -1,6 +1,5 @@
 # Render Blueprint: Render → New → Blueprint → ушул репозиторий.
-# Сайт Web Service болушу керек (Static Site эмес): жабык сабактарды сервер (server/app.js) коргойт.
-# Ачкычтардын маанилери бул файлга жазылбайт (sync: false) — Render аларды биринчи жолу сурайт.
+# Бир Web Service: backend API'ни (/api) жана frontend'дин build'ин (frontend/dist) берет, жабык сабактарды коргойт.
 services:
   - type: web
     name: fizoyun
@@ -8,18 +7,20 @@ services:
     region: frankfurt
     plan: free
     branch: master
-    buildCommand: npm install && npm run build
-    startCommand: npm run server
-    healthCheckPath: /api/config
+    buildCommand: cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci --omit=dev
+    startCommand: cd backend && npm start
+    healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
         value: "24"
-      - key: SUPABASE_URL
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL     # PostgreSQL дареги (Supabase "Session pooler" URI же Render Postgres)
         sync: false
-      - key: SUPABASE_ANON_KEY
-        sync: false
-      - key: ANTHROPIC_API_KEY
+      - key: JWT_SECRET       # Render кокус ачкыч түзөт
+        generateValue: true
+      - key: ANTHROPIC_API_KEY  # милдеттүү эмес: AI жардамчы үчүн
         sync: false
       - key: AI_DAILY_LIMIT
         value: "30"

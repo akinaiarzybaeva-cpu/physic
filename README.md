@@ -1,6 +1,14 @@
 # ФизОюн
 
-7-класстын окуучулары үчүн физика сайты. Ар бир тема оюн жана тажрыйба аркылуу түшүндүрүлөт. Интерфейси кыргызча, орусча жана англисче; сабактардын, оюндардын жана тесттердин мазмуну азырынча кыргызча гана.
+7-класстын окуучулары үчүн физика сайты: 68 сабак, оюндар, виртуалдык лабораториялар, тесттер, XP жана жылдыздар.
+Интерфейси кыргызча, орусча жана англисче, жарык жана караңгы режими бар. Сабактардын, оюндардын жана тесттердин мазмуну азырынча кыргызча гана.
+
+Долбоор эки бөлүктөн турат:
+
+| Бөлүк | Технология | Дарек (иштеп чыгууда) |
+|---|---|---|
+| `frontend/` | HTML, CSS, JavaScript, Vite | http://localhost:5173 |
+| `backend/` | Node.js, Express, PostgreSQL, JWT, bcrypt | http://localhost:5000/api |
 
 ## Уруксаттар кыскача
 
@@ -9,142 +17,239 @@
 | Конок (аккаунтсуз) | 1-сабак (теориясы, оюну, тажрыйбасы, тести), прогресс ушул браузерде |
 | Окуучу, `pending` / `rejected` / `suspended` | 1-сабак, өз кабинети жана күтүү экраны |
 | Окуучу, `approved` | 68 сабак, оюндар, лаборатория, симуляторлор, AI, рейтинг, мугалимдин тапшырмалары |
-| Мугалим | Баары + мугалимдин кабинети (окуучулардын прогресси, тапшырмалар, материалдар) |
-| Администратор | Баары + админ панели (уруксат берүү, четке кагуу, токтотуу, мугалим дайындоо, журнал) |
+| Мугалим (`teacher`) | Баары + мугалимдин кабинети (окуучулардын прогресси, тапшырмалар, баалоо, материалдар) |
+| Администратор (`admin`) | Баары + админ панели (уруксат берүү, четке кагуу, токтотуу, мугалим дайындоо, убактылуу пароль, журнал) |
 
-Ар ким катталганда `student` + `pending` болот. Ролду жана уруксатты админ гана өзгөртөт; бул маалымат базасында
-текшерилет (RLS, триггер, `admin_*` функциялары), браузерде баскычты жашыруу менен гана эмес. 2–68-сабактардын жана
-оюндардын коду `dist/assets/p/` папкасында: сервер аны уруксаты жок адамга бербейт (401 / 403).
+Ар ким катталганда `student` + `pending` болот. Ролду жана уруксатты админ гана өзгөртөт. Бул backend'де текшерилет
+(`backend/src/middleware/auth.js`, `backend/src/utils/access.js`): баскычты жашыруу гана эмес. Колдонуучунун ролу JWT'ге
+жазылбайт, ар бир суроодо базадан окулат, ошондуктан админ уруксат берсе же алса, ал дароо күчүнө кирет.
+2–68-сабактардын жана оюндардын коду `frontend/dist/assets/p/` папкасында: backend аны уруксаты жок адамга бербейт (401 / 403).
 
-## Иштетүү
+## Иштетүү (өз компьютериңде)
 
-Node.js 24 же жаңысы керек.
+Керек: [Node.js](https://nodejs.org) 20.6 же жаңыраак (24 сунушталат) жана PostgreSQL (төмөндө үч жолу бар).
+
+### 1. Маалымат базасы — бирин танда
+
+**А. PostgreSQL орнотулбаса (эң оңой, иштеп чыгуу үчүн гана).** PGlite — PostgreSQL'дин өзү, Node ичинде иштейт:
 
 ```bash
-npm install            # биринчи жолу гана
-npm start              # build + сервер: http://localhost:3000
-npm test               # маалымат базасынын (RLS), сервердин жана котормолордун тесттери
-npm run check:supabase # чыныгы Supabase долбоорунда уруксаттарды текшерүү (төмөндү кара)
+cd backend
+npm install
+npm run db:local        # бул терминал ачык турсун: 127.0.0.1:5432
 ```
 
-Иштеп чыгууда эки терминал: `npm run server` (API, 3000-порт) жана `npm run dev` (http://localhost:5173).
-**Эскертүү:** `npm run dev` режиминде Vite булак кодду түз берет, ошондуктан ал жерде мазмун корголбойт (браузердеги кулпу гана иштейт).
-Сабактарды текшерүү үчүн dev режиминде гана браузердин консолуна `localStorage.setItem('fizoyun-dev-open', '1')` деп жазсаң, баары ачылат; production build'ге бул сап кирбейт.
+`.env` ичинде: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres`. Маалымат `backend/.pgdata/` папкасында сакталат.
 
-Сайтты **статикалык хостингге** (`dist/` гана) коюуга болбойт: анда жабык мазмунду коргой турган сервер жок. Render'де «Web Service» кылып кой (төмөндү кара).
+**Б. Жергиликтүү PostgreSQL.** [postgresql.org/download](https://www.postgresql.org/download/) орнотуп, база түз:
 
-### Жөндөөлөр (.env)
+```bash
+psql -U postgres -c "CREATE DATABASE fizoyun;"
+```
 
-`.env.example` файлын `.env` деп көчүр. Ачкычтар ушул файлда же хостингдин Environment Variables бөлүмүндө гана турат, кодго кирбейт.
+`.env` ичинде: `DATABASE_URL=postgresql://postgres:СЫРСӨЗҮҢ@localhost:5432/fizoyun`
 
-| Аты | Эмне үчүн |
+**В. Supabase'тин PostgreSQL'и (онлайн, акысыз).** supabase.com → долбоор → **Connect** → **Session pooler** → URI'ди көчүр,
+`[YOUR-PASSWORD]` ордуна базанын сырсөзүн кой (Project Settings → Database'тен алмаштырса болот). Supabase'тин API ачкычтары
+(`sb_publishable_…`, `sb_secret_…`) бул долбоорго **керек эмес**: backend базага түз туташат.
+
+### 2. Backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env    # Windows: copy .env.example .env
+# .env ичинде DATABASE_URL жана JWT_SECRET толтур
+npm run dev             # http://localhost:5000/api — таблицалар биринчи иштеткенде өзү түзүлөт
+```
+
+JWT_SECRET түзүү: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+
+### 3. Frontend (башка терминалда)
+
+```bash
+cd frontend
+npm install
+cp .env.example .env    # VITE_API_URL=http://localhost:5000/api
+npm run dev             # http://localhost:5173
+```
+
+### 4. Биринчи администратор
+
+Сайтта катталып, анан:
+
+```bash
+cd backend
+npm run make-admin -- сенин@email.kg
+```
+
+Кайра кир — «Кабинет» бетинде «Администратордун панели» пайда болот. Админ ролун API аркылуу берүүгө болбойт:
+бул буйрук базага (DATABASE_URL) кире алган адам үчүн гана.
+
+### Бир дарек менен (production'догудай)
+
+```bash
+cd frontend && npm run build     # frontend/dist
+cd ../backend && npm start       # http://localhost:5000 — сайт да, API да ушул жерде
+```
+
+Backend `frontend/dist` бар болсо, сайтты өзү берет жана жабык сабактардын файлдарын коргойт. `npm run dev` режиминде
+(5173) файлдар корголбойт — бул иштеп чыгуу үчүн гана.
+
+## Жөндөөлөр (ENV)
+
+**`backend/.env`** (`backend/.env.example` карагыла):
+
+| Өзгөрмө | Милдеттүүбү | Эмне |
+|---|---|---|
+| `DATABASE_URL` | ооба | PostgreSQL дареги |
+| `JWT_SECRET` | production'до ооба | кеминде 32 белгиден турган кокус сап; жок болсо production'до сервер иштебейт |
+| `PORT` | жок | демейки 5000 |
+| `CLIENT_URL` | жок | frontend'дин дареги (CORS), демейки `http://localhost:5173`; бир нечеси үтүр менен |
+| `JWT_EXPIRES_IN` | жок | демейки `7d` («Мени эстеп кал» белгиленбесе — 12 саат) |
+| `NODE_ENV` | хостингде | `production` — коопсуз cookie, JWT_SECRET текшерүү |
+| `DATABASE_SSL` | жок | алыскы база үчүн SSL өзү күйөт; `true` / `false` менен өзгөрт |
+| `ANTHROPIC_API_KEY` | жок | AI жардамчы үчүн ([console.anthropic.com](https://console.anthropic.com) → API Keys). Жок болсо AI «туташкан эмес» деп ачык айтат |
+| `AI_DAILY_LIMIT` | жок | бир окуучуга күнүнө AI суроолор, демейки 30 |
+| `FRONTEND_DIST`, `RUN_MIGRATIONS`, `TRUST_PROXY`, `BCRYPT_ROUNDS` | жок | өзгөчө учурлар үчүн (`backend/src/config/env.js`) |
+
+**`frontend/.env`**: `VITE_API_URL` — API дареги. Бош калса, ошол эле домендеги `/api` колдонулат (backend сайтты өзү бергенде ушундай).
+
+`.env` файлдары GitHub'га жүктөлбөйт (`.gitignore`). Купуя маанилерди кодго жазба.
+
+## API
+
+Бардык жооптор JSON. Ката: `{ "error": "код" }` (мис. `need_login`, `need_approval`, `forbidden`, `bad_input`) —
+окуучуга көрүнүүчү тексти `frontend/src/core/api.js` ичинде. Кирген колдонуучу: `Authorization: Bearer <token>`.
+
+| Метод жана жол | Ким | Эмне |
+|---|---|---|
+| `POST /api/auth/register` | баары | катталуу → `{ token, user }` (дайыма student/pending) |
+| `POST /api/auth/login` | баары | кирүү → `{ token, user }` |
+| `POST /api/auth/logout` | баары | чыгуу (cookie өчөт) |
+| `GET /api/auth/me` | кирген | өзүм жөнүндө |
+| `PATCH /api/auth/password` | кирген | паролду алмаштыруу (учурдагы пароль менен); эски сессиялар жабылат |
+| `GET /api/topics` | баары | окуу планынын 7 бөлүмү |
+| `GET /api/lessons?topic=` | баары | 68 сабак, ар биринде `locked` (ушул колдонуучу үчүн) |
+| `GET /api/lessons/:id` | уруксаты боюнча | бир сабак (жабык болсо 401 / 403) |
+| `GET /api/progress`, `POST /api/progress` | кирген | толук прогресс (XP, жылдыздар, тесттер, медалдар) — алуу / сактоо |
+| `GET /api/progress/results` | кирген | жыйынтыктар: сабактар, тесттердин тарыхы, оюндар, лабораториялар, медалдар |
+| `POST /api/quizzes/submit` | кирген | `{ lesson, correct, total }` — сервер пайызды эсептеп, тарыхка жазат |
+| `POST /api/games/submit` | кирген | `{ game, score }` — эң жакшы жыйынтык сакталат |
+| `GET /api/users/profile`, `PATCH /api/users/profile` | кирген | профиль |
+| `POST /api/users/avatar` | кирген | профилдин сүрөтү (PNG/JPG/WEBP/GIF, 2 МБ) |
+| `GET /api/users/:id/results` | өзү, мугалим, админ | окуучунун жыйынтыгы |
+| `GET /api/leaderboard` | кирген | рейтинг (аты жана фамилиясынын тамгасы гана) |
+| `GET /api/tasks`, `GET /api/tasks/:id`, `POST /api/tasks/:id/submit` | уруксаты бар | мугалимдин тапшырмалары |
+| `GET /api/materials`, `GET /api/materials/:id/file` | уруксаты бар | окуу материалдары |
+| `GET /api/teacher/students` | мугалим, админ | окуучулар жана алардын прогресси |
+| `POST /api/tasks`, `DELETE /api/tasks/:id`, `GET /api/tasks/:id/submissions`, `PATCH /api/submissions/:id` | мугалим, админ | тапшырма түзүү, өчүрүү, жоопторду баалоо |
+| `POST /api/materials`, `DELETE /api/materials/:id` | мугалим, админ | материал жүктөө (20 МБ), өчүрүү |
+| `GET /api/admin/stats`, `/users`, `/logs` | админ | статистика, колдонуучулар, журнал |
+| `PATCH /api/admin/users/:id/access` | админ | `{ status: approved \| pending \| rejected \| suspended }` |
+| `PATCH /api/admin/users/:id/role` | админ | `{ role: teacher \| student }` |
+| `POST /api/admin/users/:id/reset-password` | админ | убактылуу пароль (окуучу паролун унутса) |
+| `GET /api/ai`, `POST /api/ai` | уруксаты бар | AI жардамчы (жооп NDJSON агымы менен) |
+| `GET /api/health` | баары | сервер жана база иштеп жатабы |
+
+## Маалымат базасы
+
+Таблицалар `backend/src/models/migrations/001_init.sql` ичинде. Backend ишке киргенде (же `npm run migrate`) жаңы
+миграциялар бир жолу иштейт жана 7 бөлүм менен 68 сабак `backend/src/data/curriculum.json`'дон жүктөлөт.
+
+| Таблица | Эмне |
 |---|---|
-| `SUPABASE_URL` | Supabase долбоорунун дареги (Project Settings → API) |
-| `SUPABASE_ANON_KEY` | Ачык `anon` / `publishable` ачкыч. Браузерге берилет, бул коопсуз: маалыматты RLS коргойт |
+| `users` | колдонуучулар: email, пароль (bcrypt хеш), аты, ролу, уруксаттын абалы, ким качан уруксат берди |
+| `topics`, `lessons` | окуу планы: 7 бөлүм, 68 сабак, кайсынысы баарына ачык |
+| `progress` | ар бир сабак: өтүлдүбү, жылдыздар, тесттин эң жакшы жыйынтыгы, жалпы пайыз |
+| `progress_state` | браузердеги толук прогресс (XP, күндөр катары), башка түзмөктө калыбына келтирүү үчүн |
+| `quiz_results` | тесттин ар бир аракети (сервер эсептеген пайыз менен) |
+| `game_results`, `lab_results` | оюндардын эң жакшы жыйынтыгы, лабораториялык тапшырмалар |
+| `achievements` | медалдар |
+| `teacher_tasks`, `task_submissions`, `teacher_materials`, `files` | мугалимдин тапшырмалары, жооптор, материалдар, файлдар |
+| `admin_logs`, `ai_usage` | админдин аракеттеринин журналы, AI суроолорунун эсеби |
 
-`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` деген аттар да иштейт. Сервер аларды иштеп жатканда окуйт, ошондуктан ачкычты алмаштырганда сайтты кайра build кылуунун кереги жок, Render'де кайра иштетүү жетиштүү.
-| `ANTHROPIC_API_KEY` | AI жардамчы. Бош болсо, AI өчүк турат жана сайт муну ачык айтат |
-| `AI_DAILY_LIMIT` | Бир колдонуучунун күндүк суроолорунун чеги (демейки 30). Ар бир суроо API эсебинен акча алат |
-| `PORT` | Порт (демейки 3000) |
+Файлдар (профилдин сүрөтү, материалдар) базада сакталат, ошондуктан хостингдин диски тазаланса да жоголбойт.
 
-`service_role` (secret) ачкычы сайтка **керек эмес** — аны `.env`'ке да, Render'ге да коюба. Ал `npm run check:supabase` скриптине гана,
-өз компьютериңде, убактылуу керек.
+**Эски прогресс.** Аккаунтсуз топтолгон прогресс (localStorage, `fizoyun` ачкычы) биринчи киргенде сервердегиси
+менен бириктирилип, базага жөнөтүлөт: XP, жылдыздар, тесттер жана медалдар жоголбойт.
 
-## Supabase'ти жөндөө (бир жолу)
-
-1. https://supabase.com → **New project**. Региону Европага жакын болсун (мис. Frankfurt).
-2. **SQL Editor** → `supabase/migrations/0001_fizoyun.sql` файлынын бүт текстин чаптап, **Run**. Скриптти кайра иштетсе да болот.
-   Ал түзөт: `profiles`, `user_progress`, `user_state`, `achievements`, `game_results`, `laboratory_results`, `admin_logs`,
-   `teacher_tasks`, `task_submissions`, `teacher_materials`, `ai_usage` таблицаларын, RLS эрежелерин, функцияларды,
-   `avatars` жана `materials` сактагычтарын.
-3. **Authentication → Sign In / Providers → Email**: «Confirm email» күйүк болсун. Паролдун минималдуу узундугу — 8.
-4. **Authentication → URL Configuration**:
-   - Site URL: `https://<сенин-сайтың>` (мис. `https://fizoyun.onrender.com`)
-   - Redirect URLs: `https://<сенин-сайтың>/**` жана өз компьютериңде текшерүү үчүн `http://localhost:3000/**`
-5. **Project Settings → API**: Project URL'ди `SUPABASE_URL`'ге, `anon public` ачкычын `SUPABASE_ANON_KEY`'ге жаз.
-6. Биринчи админ: сайтта өзүң катталып, email'ди ырастагандан кийин **SQL Editor**'до `supabase/admin.sql` ичиндеги
-   email'ди өзүңкүнө алмаштырып, иштет. Андан кийинки мугалимдерди жана админ эмес бардык уруксаттарды сайттагы админ панелинен бересиң.
-   Жаңы админди ушул SQL менен гана кошууга болот — сайттан эч ким өзүн же башканы админ кыла албайт.
-7. Класс үчүн көп кат жөнөтүлө турган болсо, **Authentication → SMTP Settings**'ке өз почта кызматыңды туташтыр:
-   Supabase'тин демейки почтасы саатына бир нече кат гана жөнөтөт.
-
-### Чыныгы долбоордо текшерүү
+## Тесттер
 
 ```bash
-SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... SITE_URL=https://<сайт> npm run check:supabase
+cd backend && npm test    # 19 API тести: чыныгы PostgreSQL протоколу (PGlite) + pg драйвери + Express
+cd frontend && npm test   # котормолор толукпу (ky / ru / en)
+cd frontend && npm run build
 ```
-
-Скрипт убактылуу `fz-check-…@example.com` аккаунттарын түзөт (кат жөнөтүлбөйт), 18 сценарийди текшерет
-(каттоо → pending, өзүнө уруксат бере албайт, админ уруксат берет/четке кагат/токтотот, мугалим дайындоо, прогресстин
-изоляциясы, рейтинг, журнал, сайттын сервери жабык файлдарды бербейт) жана аягында аккаунттарды өчүрөт.
 
 ## Render'ге жайгаштыруу
 
-1. Эң оңой жолу: Render → **New → Blueprint** → ушул репозиторий. `render.yaml` баарын өзү жөндөйт, ачкычтарды гана сурайт.
-   Же колго: **New → Web Service** → репозиторий.
-2. Runtime: Node. Build Command: `npm install && npm run build`. Start Command: `npm run server`. Эски Static Site болсо, жаңысы иштегенден кийин өчүр.
-3. **Environment**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, керек болсо `ANTHROPIC_API_KEY` жана `AI_DAILY_LIMIT`. (`PORT`'ту Render өзү берет.)
-4. Deploy бүткөндөн кийин сайттын дарегин Supabase'тин Site URL / Redirect URLs бөлүмүнө жаз (жогорудагы 4-кадам).
-5. Текшер: `https://<сайт>/api/config` Supabase дарегин кайтарышы керек, ал эми `https://<сайт>/assets/p/…` файлы кирбеген адамга 401 берет.
+Сайт жана API бир Web Service болуп иштейт (бир дарек, CORS керек эмес, жабык сабактар корголот).
+
+1. Маалымат базасын даярда: Supabase (жогоруда, «В»), же Render → **New → Postgres** (акысыз планы 30 күндөн кийин өчөт).
+2. Render → **New → Blueprint** → ушул репозиторий. `render.yaml` баарын жөндөйт: build, start, `/api/health` текшерүүсү.
+   Render `DATABASE_URL` маанисин сурайт — базанын дарегин чапта. `JWT_SECRET` өзү түзүлөт.
+   (Кол менен түзсөң: Build Command `cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci --omit=dev`,
+   Start Command `cd backend && npm start`, Environment: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`.)
+3. AI керек болсо, Environment'ке `ANTHROPIC_API_KEY` кош.
+4. Деплойдон кийин сайтта катталып, өз компьютериңден ошол эле `DATABASE_URL` менен: `cd backend && npm run make-admin -- email`.
+
+**Render'де мурунтан бар Web Service** (Build `npm install && npm run build`, Start `npm run server` же `npm start`) жөндөөлөрүн
+өзгөртпөй эле иштейт: түпкү `package.json` frontend'ди жана backend'ди өзү курат. Environment бөлүмүнө `DATABASE_URL` жана
+`JWT_SECRET` гана кошуу керек (Render'де `NODE_ENV` коюлбаса да, production эрежелери күйөт). Эски `SUPABASE_URL` жана
+`SUPABASE_ANON_KEY` эми керек эмес — өчүрсөң болот.
 
 ### Мугалим үчүн
 
 1. Админ сени «Мугалим кылуу» баскычы менен мугалим кылат.
 2. «Мугалимдин кабинети»: окуучулардын тизмеси, ар биринин сабактары, тесттери, оюндары жана лабораториялары.
-3. Тапшырма же тест түз: тандоо суроолорун база өзү баалайт, окуучуга туура жооптор тапшыргыча көрүнбөйт. Ачык жоопторду өзүң баалайсың.
+3. Тапшырма же тест түз: тандоо суроолорун сервер өзү баалайт, окуучуга туура жооптор тапшыргыча көрүнбөйт. Ачык жоопторду өзүң баалайсың.
 4. Материал (PDF, сүрөт ж.б., 20 МБ чейин) жүктө: уруксаты бар окуучулар гана көрөт.
+5. Окуучу паролун унутса, админ панелинде «Убактылуу пароль» баскычы бар.
 
-XP менен сабак прогрессин окуучунун браузери жөнөтөт, ошондуктан алар мотивация үчүн. Баа коюуга мугалимдин тесттерин колдон: аларды маалымат базасы текшерет.
+XP менен сабак прогрессин окуучунун браузери эсептейт, ошондуктан алар мотивация үчүн. Баа коюуга мугалимдин тесттерин колдон: аларды сервер текшерет.
 
 ## Түзүлүшү
 
 ```
-index.html               – беттин каркасы (оюм-чийме тилкеси, меню, футер)
-src/
-  boot.js                – башталышы: тилди жүктөп, анан main.js
-  main.js                – маршрутизатор (бардык даректер файлдын башында), тема жана тил которгуч
-  styles/base.css        – түстөр, шрифттер, торчо фон, макет
-  styles/components.css  – баскычтар, карточкалар, оюн, тест, слайдерлер
-  data/lessons.js        – окуу планындагы 68 сабак жана 7 бөлүм
-  data/topics.js         – интерактивдүү темалардын тизмеси
-  data/labs.js, games.js – лабораториялар, симуляторлор, оюндар; кайсы сабакка тиешелүү экени
-  i18n/dict.js           – орусча жана англисче котормолор
-  core/i18n.js, icons.js – t('…') котормо, Lucide иконкалары
-  core/board.js, sim.js  – сүйрөө тактасы (лаборатория), симулятордун кыймылдаткычы
-  core/play.js           – сабактын өз оюнунун кабыгы: упай, ката, жылдыз, XP
-  core/model.js          – сабактын ичиндеги виртуалдык тажрыйба: слайдер → чийме жана сандар
-  core/goals.js          – күндүк тапшырмалар жана медалдар
-  core/supabase.js       – Supabase кардары (дареги жана ачык ачкычы /api/config'тен)
-  core/account.js        – кирүү, каттоо, сессия, профиль, прогрессти базага жөнөтүү
-  core/access.js         – уруксаттын борбордук эрежелери (ким эмнени ача алат)
-  core/api.js            – каталардын тексттери, AI серверине суроо
-  core/progress.js       – XP, жылдыздар, өтүлгөн сабактар (localStorage)
-  core/practice.js       – тапшырмалардын түрлөрү, тест, алар үчүн XP
-  core/catalog.js        – сабактардын каталогу: издөө, фильтрлер, карточкалар
-  core/ui.js             – баскыч, feedback, слайдер, график (plot), тест
-  core/topic.js          – бардык темаларга ортоктош: тема бети, оюндун жыйынтыгы, стандарттуу тест
-  pages/home.js          – башкы бет
-  pages/lesson.js        – сабактын бети
-  pages/hub.js, game.js  – лаборатория/симулятор/оюндардын беттери
-  pages/me.js, ai.js     – прогресс жана рейтинг, AI жардамчы
-  pages/auth.js          – кирүү, каттоо, паролду калыбына келтирүү
-  pages/account.js       – колдонуучунун кабинети, күтүү экраны, жөндөөлөр
-  pages/teacher.js, admin.js – мугалимдин кабинети, админ панели
-  pages/locked.js        – жабык бөлүмдүн экраны
-  labs/, sims/, games/ky.js – тажрыйбалар, моделдер, оюндардын суроолору
-  lessons/ky/open/       – 1-сабактын мазмуну жана тапшырмалары (баарына ачык)
-  lessons/ky/<бөлүм>.js  – 2–68-сабактардын мазмуну (түзүлүшү pages/lesson.js башында жазылган)
-  lessons/ky/practice/   – тапшырмалар жана тест суроолору (түзүлүшү core/practice.js башында)
-  lessons/ky/play/NN.js  – 68 сабактын ар биринин өз оюну жана тажрыйбасы (`game`, `lab`), ар бири өзүнчө модуль
-  lessons/ky/play/_*.js  – ортоктош куралдар: _move.js (тасма, фигуралар), _kit.js (слайдер, график, мамычалар, лампа), _sky.js (жылдыздар, Айдын фазалары)
-  lessons/art.js         – иллюстрацияларды чийүү куралдары
-  topics/<slug>/         – бир тема: index.js, game.js, lab.js, quiz.js
-  topics/_template/      – жаңы тема үчүн шаблон (сайтка кирбейт)
-server/                  – index.js (иштетүү), app.js (API, жабык файлдарды коргоо), ai.js (Claude API)
-supabase/                – migrations/0001_fizoyun.sql (таблицалар, RLS, функциялар), admin.sql (биринчи админ)
-scripts/check-supabase.mjs – чыныгы Supabase долбоорунда уруксаттарды текшерүү
-tests/                   – npm test (db.test.js — PGlite'та чыныгы Postgres RLS, server.test.js, i18n.test.js)
-old/index.html           – баштапкы прототип (салыштыруу үчүн гана)
+frontend/
+  index.html, public/      – беттин каркасы, теманы эрте коюучу скрипт
+  vite.config.js           – 5173-порт, /api → 5000 проксиси, жабык мазмунду dist/assets/p/ га бөлүү
+  .env.example             – VITE_API_URL
+  src/
+    main.js, boot.js       – маршрутизатор (бардык даректер файлдын башында), тема жана тил которгуч
+    services/              – backend менен байланыш (REST API): http.js (токен, каталар), authService, progressService,
+                             lessonService, userService, teacherService, adminService, aiService
+    hooks/useUser.js       – кирүү/чыгууга жазылуу
+    core/account.js        – сессия, профиль, прогрессти серверге жөнөтүү жана эски прогрессти бириктирүү
+    core/access.js         – уруксаттын эрежелери (браузерде баскычтарды жашыруу үчүн)
+    core/api.js            – каталардын тексттери
+    core/progress.js       – XP, жылдыздар, өтүлгөн сабактар (localStorage)
+    core/…                 – оюн, лаборатория, тест, каталог, иконкалар, котормо (ар биринин башында түшүндүрмө)
+    pages/                 – беттер: home, lesson, hub, game, me, ai, auth, account, teacher, admin, locked
+    data/                  – 68 сабак жана 7 бөлүм, темалар, лабораториялар, оюндар
+    lessons/, topics/, labs/, sims/, games/ – окуу мазмуну, оюндар жана тажрыйбалар
+    i18n/dict.js           – орусча жана англисче котормолор
+    styles/                – CSS
+  tests/i18n.test.js       – котормолор толукпу
+backend/
+  .env.example
+  src/
+    server.js              – иштетүү: жөндөөлөр, база, миграциялар, сервер
+    app.js                 – Express: helmet, CORS, rate limit, маршруттар, frontend/dist
+    config/                – env.js (жөндөөлөр), db.js (PostgreSQL pool, транзакциялар)
+    routes/                – маршруттар: auth, lessons, progress, users, teacher, admin, ai
+    controllers/           – ар бир маршруттун иши
+    models/                – userModel.js, migrate.js, migrations/001_init.sql
+    middleware/            – auth.js (JWT, ролдор), validate.js (zod), error.js, static.js (жабык файлдар)
+    services/              – progressService (прогресс, упай), fileService (жүктөө), aiService (Claude API)
+    utils/                 – access.js (уруксат эрежелери), jwt.js, password.js (bcrypt), schemas.js, httpError.js
+    data/curriculum.json   – 7 бөлүм жана 68 сабак (frontend/src/data/lessons.js менен бирдей; тест текшерет)
+    scripts/               – migrate.js, make-admin.js, local-db.js
+  tests/                   – api.test.js, helpers.js
+package.json               – хостинг үчүн гана: `npm run build` экөөнү тең курат, `npm start` backend'ди иштетет
+render.yaml                – Render Blueprint
+old/index.html             – баштапкы прототип (салыштыруу үчүн гана)
 ```
 
 ## Тема бети — бардык темаларда бирдей
@@ -156,23 +261,23 @@ old/index.html           – баштапкы прототип (салыштыр
 | 3. Тажрыйба | `lab.js` | слайдерлер + натыйжа + график |
 | 4. Текшерүү | `quiz.js` | **5 суроо**, ар биринен кийин түшүндүрмө; ар бир туура жооп **+10 XP** (биринчи жолу гана) |
 
-**Сабактын оюнун өзгөртүү:** `src/lessons/ky/play/<сабак>.js` файлы `game` жана `lab` экспорттойт. Түзүлүшү `core/play.js` жана `core/model.js` башында жазылган. Сабактын бети файлды өзү табат. Киришүү үчүн сабактын мазмунуна `intro: { text: [], art }` кош. Бул оюндарда XP жаңы жылдыз үчүн гана берилет (бир жылдыз — 10 XP).
+**Сабактын оюнун өзгөртүү:** `frontend/src/lessons/ky/play/<сабак>.js` файлы `game` жана `lab` экспорттойт. Түзүлүшү `core/play.js` жана `core/model.js` башында жазылган. Сабактын бети файлды өзү табат. Киришүү үчүн сабактын мазмунуна `intro: { text: [], art }` кош. Бул оюндарда XP жаңы жылдыз үчүн гана берилет (бир жылдыз — 10 XP).
 
-Жылдыздар оюндагы каталарга жараша: 0 ката → ★★★, 1–2 ката → ★★☆, көбүрөөк → ★☆☆. Оюн бүткөндө кошумча жылдыз × 10 XP берилет. Бул эрежелер `src/core/topic.js` ичинде, бардык темалар үчүн бир жерде.
+Жылдыздар оюндагы каталарга жараша: 0 ката → ★★★, 1–2 ката → ★★☆, көбүрөөк → ★☆☆. Оюн бүткөндө кошумча жылдыз × 10 XP берилет. Бул эрежелер `frontend/src/core/topic.js` ичинде, бардык темалар үчүн бир жерде.
 
 ## Жаңы тема кошуу
 
 Мисал катары «Заттын тыгыздыгы» темасын алалы, slug'ы `tygyzdyk`.
 
-1. **Шаблонду көчүр:** `src/topics/_template/` папкасын `src/topics/tygyzdyk/` деп көчүр.
+1. **Шаблонду көчүр:** `frontend/src/topics/_template/` папкасын `frontend/src/topics/tygyzdyk/` деп көчүр.
    Папканын аты `data/topics.js` ичиндеги `slug` менен так дал келиши керек.
 2. **`index.js`:** `SLUG`, `n`, `title`, `gameName` жана `concept` бөлүгүн толтур (аныктамалар, формула, бирдиктер, мисал).
 3. **`game.js`:** оюнду жаз. Шаблондогу жөнөкөй тандоо раунддарын темага ылайык механикага алмаштыр (сүйрөп таштоо, слайдер, эсептөө…). Аягында `finishGame()` чакыр.
 4. **`lab.js`:** слайдерлерди, формуланы жана `plot()` графигин ылайыкта.
 5. **`quiz.js`:** так 5 суроо жаз, ар биринде `explain` болсун.
-6. **`src/data/topics.js`:** теманын `status` маанисин `'soon'` дан `'ready'` га өзгөрт. Андан кийин `src/data/lessons.js` ичинде тиешелүү сабакка `topic: '<slug>'` кош — ошондо тема сабактын бетинен ачылат. Тема сабактын бир бөлүгүн гана камтыса, `part: true` да кош.
-7. **Текшер:** `npm run dev` иштетип, `http://localhost:5173/#topic/tygyzdyk` дарегин ач.
-   Ичинде `TODO` калбаганын текшер: `grep -rn TODO src/topics/tygyzdyk`.
+6. **`frontend/src/data/topics.js`:** теманын `status` маанисин `'soon'` дан `'ready'` га өзгөрт. Андан кийин `frontend/src/data/lessons.js` ичинде тиешелүү сабакка `topic: '<slug>'` кош — ошондо тема сабактын бетинен ачылат. Тема сабактын бир бөлүгүн гана камтыса, `part: true` да кош.
+7. **Текшер:** `cd frontend && npm run dev` иштетип, `http://localhost:5173/#topic/tygyzdyk` дарегин ач.
+   Ичинде `TODO` калбаганын текшер: `grep -rn TODO frontend/src/topics/tygyzdyk`.
 
 `main.js` файлына эч нерсе кошпойсуң: `topics/*/index.js` файлдары өзү табылат (`_` менен башталган папкалардан башкасы).
 

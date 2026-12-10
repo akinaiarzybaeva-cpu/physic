@@ -1,0 +1,674 @@
+{
+ "topics": [
+  {
+   "id": 1,
+   "slug": "kirishuu",
+   "title": "Киришүү. Чоңдуктарды өлчөө",
+   "position": 1,
+   "lesson_from": 1,
+   "lesson_to": 12
+  },
+  {
+   "id": 2,
+   "slug": "atom",
+   "title": "Заттын түзүлүшү",
+   "position": 2,
+   "lesson_from": 13,
+   "lesson_to": 15
+  },
+  {
+   "id": 3,
+   "slug": "kyimyl",
+   "title": "Механикалык кыймыл",
+   "position": 3,
+   "lesson_from": 16,
+   "lesson_to": 20
+  },
+  {
+   "id": 4,
+   "slug": "kuch",
+   "title": "Күч. Ньютондун закондору",
+   "position": 4,
+   "lesson_from": 21,
+   "lesson_to": 34
+  },
+  {
+   "id": 5,
+   "slug": "energiya",
+   "title": "Жумуш, кубаттуулук, энергия",
+   "position": 5,
+   "lesson_from": 35,
+   "lesson_to": 47
+  },
+  {
+   "id": 6,
+   "slug": "elektr",
+   "title": "Электр кубулуштары",
+   "position": 6,
+   "lesson_from": 48,
+   "lesson_to": 56
+  },
+  {
+   "id": 7,
+   "slug": "astronomiya",
+   "title": "Астрономия",
+   "position": 7,
+   "lesson_from": 57,
+   "lesson_to": 68
+  }
+ ],
+ "lessons": [
+  {
+   "id": 1,
+   "topic_id": 1,
+   "title": "Физика илими эмнени үйрөтөт? Илимий изилдөөлөр. Физика, табият жана турмуш.",
+   "note": "материя, зат, талаа, кыймыл, өз ара аракеттешүү, энергия",
+   "short": "Физика эмне үчүн керек жана ал эмнени изилдейт",
+   "interactive": null,
+   "is_public": true
+  },
+  {
+   "id": 2,
+   "topic_id": 1,
+   "title": "Физикалык билим жана анын түрлөрү.",
+   "note": "фактылар, түшүнүктөр, закондор, теориялар, изилдөө методдору, билимди колдонуу",
+   "short": "Факт, закон жана теория эмнеси менен айырмаланат",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 3,
+   "topic_id": 1,
+   "title": "Физикалык кубулуштар.",
+   "note": "механикалык, жылуулук, электрдик, электр-магниттик, жарык, кванттык",
+   "short": "Айланадагы кубулуштарды түрлөргө бөлөбүз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 4,
+   "topic_id": 1,
+   "title": "Физиканы окуп үйрөнүү методдору: байкоо жана тажрыйба.",
+   "note": "",
+   "short": "Байкоо менен тажрыйбанын айырмасы, божомолду текшерүү",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 5,
+   "topic_id": 1,
+   "title": "Физикалык чоңдуктар, чен бирдиктер.",
+   "note": "",
+   "short": "Метр, килограмм, секунда жана бирдиктерди которуу",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 6,
+   "topic_id": 1,
+   "title": "Физикалык чоңдуктарды өлчөө.",
+   "note": "",
+   "short": "Өлчөөчү куралдар, шкала жана бөлүктүн баасы",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 7,
+   "topic_id": 1,
+   "title": "Узундукту өлчөө. Өлчөөнүн тактыгы.",
+   "note": "",
+   "short": "Сызгыч менен туура өлчөө, өлчөөнүн катасы",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 8,
+   "topic_id": 1,
+   "title": "Аянтты жана көлөмдү өлчөө.",
+   "note": "",
+   "short": "S = a·b, V = a·b·c, м² жана м³",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 9,
+   "topic_id": 1,
+   "title": "Туура жана туура эмес формадагы нерселердин көлөмүн аныктоо. Лабораториялык иш.",
+   "note": "",
+   "short": "Сызгыч жана мензурка менен көлөмдү табабыз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 10,
+   "topic_id": 1,
+   "title": "Массаны өлчөө. Убакытты өлчөө.",
+   "note": "",
+   "short": "Тараза, саат жана секундомер менен иштөө",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 11,
+   "topic_id": 1,
+   "title": "Маселе иштөө.",
+   "note": "",
+   "short": "Өлчөө, аянт, көлөм жана бирдиктерди которуу боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 12,
+   "topic_id": 1,
+   "title": "Текшерүү иш.",
+   "note": "",
+   "short": "1–11-сабактар боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 13,
+   "topic_id": 2,
+   "title": "Атом жана молекула",
+   "note": "",
+   "short": "Заттар кандай майда бөлүкчөлөрдөн турат",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 14,
+   "topic_id": 2,
+   "title": "Атомдун түзүлүшү жана мезгилдик система.",
+   "note": "",
+   "short": "Ядро, протон, нейтрон, электрон",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 15,
+   "topic_id": 2,
+   "title": "Маселе иштөө.",
+   "note": "",
+   "short": "Атом, молекула жана атомдун түзүлүшү боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 16,
+   "topic_id": 3,
+   "title": "Нерсенин механикалык кыймылы. Кыймылдын траекториясы.",
+   "note": "",
+   "short": "Кыймыл, траектория, ылдамдык. Оюн: «Ылдамдык жарышы»",
+   "interactive": "kyimyl",
+   "is_public": false
+  },
+  {
+   "id": 17,
+   "topic_id": 3,
+   "title": "Кыймылдагы нерсенин өткөн жолу жана которулушу.",
+   "note": "",
+   "short": "Жол менен которулуш качан бирдей, качан ар башка",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 18,
+   "topic_id": 3,
+   "title": "Механикалык кыймылдын салыштырмалуулугу.",
+   "note": "",
+   "short": "Автобустагы жүргүнчү кыймылдабы же тынч турабы?",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 19,
+   "topic_id": 3,
+   "title": "Эсептөө системасы.",
+   "note": "",
+   "short": "Эсептөө телосу, координаталар системасы жана саат",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 20,
+   "topic_id": 3,
+   "title": "Маселе иштөө",
+   "note": "",
+   "short": "Жол, которулуш жана салыштырмалуулук боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 21,
+   "topic_id": 4,
+   "title": "Нерселердин өз ара аракеттешүүсү. Күч. Күчтүн бирдиги.",
+   "note": "",
+   "short": "Күч эмнени өзгөртөт, ньютон деген эмне",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 22,
+   "topic_id": 4,
+   "title": "Ньютондун биринчи закону. Инерттүүлүк жана нерселердин массасы.",
+   "note": "",
+   "short": "Автобус токтогондо эмнеге алдыга ыргыйбыз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 23,
+   "topic_id": 4,
+   "title": "Тыгыздык.",
+   "note": "",
+   "short": "ρ = m / V. Оюн: «Чөгөт же калкыйт?»",
+   "interactive": "tygyzdyk",
+   "is_public": false
+  },
+  {
+   "id": 24,
+   "topic_id": 4,
+   "title": "Заттардын тыгыздыгын аныктоо. Лабораториялык иш.",
+   "note": "",
+   "short": "Массаны жана көлөмдү өлчөп, тыгыздыкты эсептейбиз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 25,
+   "topic_id": 4,
+   "title": "Маселе иштөө",
+   "note": "",
+   "short": "Масса, көлөм жана тыгыздык боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 26,
+   "topic_id": 4,
+   "title": "Ньютондун экинчи закону.",
+   "note": "",
+   "short": "F = m·a: күч, масса жана ылдамдануу",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 27,
+   "topic_id": 4,
+   "title": "Ньютондун үчүнчү закону.",
+   "note": "",
+   "short": "Аракет жана каршы аракет: ракета эмнеге учат",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 28,
+   "topic_id": 4,
+   "title": "Маселе иштөө",
+   "note": "",
+   "short": "Ньютондун закондору боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 29,
+   "topic_id": 4,
+   "title": "Биздин айланабыздагы күчтөр",
+   "note": "",
+   "short": "Оордук, серпилгич жана сүрүлүү күчтөрү. Оюн: «Пружина мастери»",
+   "interactive": "guk",
+   "is_public": false
+  },
+  {
+   "id": 30,
+   "topic_id": 4,
+   "title": "Тартылуу күчү",
+   "note": "",
+   "short": "Нерселер эмнеге жерге түшөт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 31,
+   "topic_id": 4,
+   "title": "Масса жана салмак. Эркин түшүү.",
+   "note": "",
+   "short": "Масса менен салмактын айырмасы, g ≈ 9,8 м/с²",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 32,
+   "topic_id": 4,
+   "title": "Абанын каршылыгы",
+   "note": "",
+   "short": "Парашют эмнеге жай түшөт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 33,
+   "topic_id": 4,
+   "title": "Кайталоо.",
+   "note": "",
+   "short": "13–32-сабактарды кайталайбыз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 34,
+   "topic_id": 4,
+   "title": "Текшерүү иш.",
+   "note": "",
+   "short": "13–33-сабактар боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 35,
+   "topic_id": 5,
+   "title": "Механикалык жумуш. Жумуштун бирдиги",
+   "note": "",
+   "short": "A = F·s, джоуль",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 36,
+   "topic_id": 5,
+   "title": "Маселе иштөө.",
+   "note": "",
+   "short": "Механикалык жумуш боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 37,
+   "topic_id": 5,
+   "title": "Кубаттуулук. Кубаттуулуктун бирдиги.",
+   "note": "",
+   "short": "N = A / t, ватт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 38,
+   "topic_id": 5,
+   "title": "Маселе иштөө.",
+   "note": "",
+   "short": "Жумуш жана кубаттуулук боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 39,
+   "topic_id": 5,
+   "title": "Механикалык энергия. Потенциалдык жана кинетикалык энергия.",
+   "note": "",
+   "short": "Бийиктиктеги жана кыймылдагы нерсенин энергиясы",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 40,
+   "topic_id": 5,
+   "title": "Маселе иштөө.",
+   "note": "",
+   "short": "Потенциалдык жана кинетикалык энергия боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 41,
+   "topic_id": 5,
+   "title": "Энергия. Энергиянын түрлөрү.",
+   "note": "",
+   "short": "Механикалык, жылуулук, электр, химиялык, жарык энергиясы",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 42,
+   "topic_id": 5,
+   "title": "Энергиянын берилиши.",
+   "note": "",
+   "short": "Энергия бир нерседен экинчисине кантип өтөт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 43,
+   "topic_id": 5,
+   "title": "Энергиянын айлануусу.",
+   "note": "",
+   "short": "Энергия бир түрдөн экинчи түргө кантип айланат",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 44,
+   "topic_id": 5,
+   "title": "Пайдалуу аракет коэффициенти.",
+   "note": "",
+   "short": "Сарпталган энергиянын канчасы пайдалуу",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 45,
+   "topic_id": 5,
+   "title": "Энергиянын сакталуу закону.",
+   "note": "",
+   "short": "Энергия жоголбойт жана жоктон пайда болбойт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 46,
+   "topic_id": 5,
+   "title": "Кайталоо",
+   "note": "",
+   "short": "35–45-сабактарды кайталайбыз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 47,
+   "topic_id": 5,
+   "title": "Текшерүү иш.",
+   "note": "",
+   "short": "35–46-сабактар боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 48,
+   "topic_id": 6,
+   "title": "Нерселердин электрлениши. Электр заряды.",
+   "note": "",
+   "short": "Оң жана терс заряддар: тартылуу жана түртүлүү",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 49,
+   "topic_id": 6,
+   "title": "Электр талаасы",
+   "note": "",
+   "short": "Заряддар бири-бирине тийбей туруп кантип таасир этет",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 50,
+   "topic_id": 6,
+   "title": "Электр кубулуштарын түшүндүрүү.",
+   "note": "",
+   "short": "Электрондордун өтүшү, чагылган",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 51,
+   "topic_id": 6,
+   "title": "Өткөргүчтөр жана изоляторлор.",
+   "note": "",
+   "short": "Ток кайсы заттардан өтөт, кайсынысынан өтпөйт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 52,
+   "topic_id": 6,
+   "title": "Электр чынжыры. Электрдик схема.",
+   "note": "",
+   "short": "Батарея, лампа, ачкыч жана алардын белгилери",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 53,
+   "topic_id": 6,
+   "title": "Электр тогу.",
+   "note": "",
+   "short": "Заряддалган бөлүкчөлөрдүн багытталган кыймылы",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 54,
+   "topic_id": 6,
+   "title": "Электр тогунун булактары жана керектөөчүлөрү.",
+   "note": "",
+   "short": "Токту эмне берет, эмне керектейт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 55,
+   "topic_id": 6,
+   "title": "Ток күчүн өлчөө. Лабораториялык иш.",
+   "note": "",
+   "short": "Амперметрди чынжырга туура туташтырабыз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 56,
+   "topic_id": 6,
+   "title": "Кайталоо.",
+   "note": "",
+   "short": "48–55-сабактарды кайталайбыз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 57,
+   "topic_id": 7,
+   "title": "Жылдыздуу асман.",
+   "note": "",
+   "short": "Жылдыздар, топ жылдыздар жана Темир казык",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 58,
+   "topic_id": 7,
+   "title": "Астрономиялык куралдар жана обсерваториялар.",
+   "note": "",
+   "short": "Телескоптор асманды кантип изилдейт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 59,
+   "topic_id": 7,
+   "title": "Күн системасы.",
+   "note": "",
+   "short": "Күн, сегиз планета жана алардын жандоочулары",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 60,
+   "topic_id": 7,
+   "title": "Жылдын жана сутканын узактыгы.",
+   "note": "",
+   "short": "Жер өз огунда жана Күндүн айланасында канча убакытта айланат",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 61,
+   "topic_id": 7,
+   "title": "Тартуу күчү жана деңиз ташкындоолору.",
+   "note": "",
+   "short": "Ай деңиздин суусун кантип көтөрөт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 62,
+   "topic_id": 7,
+   "title": "Күндүн жана Айдын тутулуулары.",
+   "note": "",
+   "short": "Күн, Жер жана Ай бир сызыкка тизилгенде",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 63,
+   "topic_id": 7,
+   "title": "Жердин Күндүн айланасындагы кыймылы.",
+   "note": "",
+   "short": "Жыл мезгилдери эмнеге алмашат",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 64,
+   "topic_id": 7,
+   "title": "Айдын фазалары жана көзгө көрүнгөн кыймылы",
+   "note": "",
+   "short": "Ай эмнеге бирде орок, бирде толук көрүнөт",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 65,
+   "topic_id": 7,
+   "title": "Геоборбордук жана гелиоборбордук көз караштар.",
+   "note": "",
+   "short": "Борбордо Жерби же Күнбү? Птолемей жана Коперник",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 66,
+   "topic_id": 7,
+   "title": "Кайталоо.",
+   "note": "",
+   "short": "57–65-сабактарды кайталайбыз",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 67,
+   "topic_id": 7,
+   "title": "Текшерүү иш.",
+   "note": "",
+   "short": "48–66-сабактар боюнча",
+   "interactive": null,
+   "is_public": false
+  },
+  {
+   "id": 68,
+   "topic_id": 7,
+   "title": "Жыйынтыктоо.",
+   "note": "",
+   "short": "Жыл бою үйрөнгөндөрдү жыйынтыктайбыз",
+   "interactive": null,
+   "is_public": false
+  }
+ ]
+}
