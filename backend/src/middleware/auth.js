@@ -4,7 +4,7 @@
    ошондуктан CSRF коркунучу жок: API'ге башка сайт колдонуучунун атынан суроо жөнөтө албайт. */
 import { verifyToken } from '../utils/jwt.js';
 import { fail } from '../utils/httpError.js';
-import { hasAccess } from '../utils/access.js';
+import { canSignIn, hasAccess, statusError } from '../utils/access.js';
 import * as users from '../models/userModel.js';
 
 const bearer = (req) => /^Bearer ([\w.-]{20,4096})$/.exec(req.headers.authorization ?? '')?.[1] ?? null;
@@ -19,11 +19,15 @@ export function createAuth({ db, config }) {
   }
   return {
     userFromToken,
-    /** req.user коюлат (конок болсо null). Токен жиберилип, бирок жараксыз болсо req.badToken = true. */
+    /** req.user коюлат (конок болсо null). Токен жиберилип, бирок жараксыз болсо req.badToken = true.
+        Токен туура, бирок аккаунт бөгөттөлгөн же уруксаты алынган болсо — ар кандай API суроосу 401 менен токтойт
+        (frontend муну көрүп, колдонуучуну чыгарат жана себебин айтат). */
     async authenticate(req, res, next) {
       const token = bearer(req);
-      req.user = await userFromToken(token);
-      req.badToken = !!token && !req.user;
+      const user = await userFromToken(token);
+      if (user && !canSignIn(user)) fail(401, statusError(user));
+      req.user = user;
+      req.badToken = !!token && !user;
       next();
     },
     requireUser(req, res, next) {

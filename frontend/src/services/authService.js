@@ -1,11 +1,8 @@
 /* /api/auth: каттоо, кирүү, чыгуу, өзүм жөнүндө, пароль. */
 import { api, setToken } from './http.js';
 
-export async function register({ first_name, last_name, email, password }) {
-  const r = await api('POST', 'auth/register', { first_name, last_name, email, password });
-  setToken(r.token, true);
-  return r.user;
-}
+/** Каттоо токен бербейт: өтүнүч администраторго жөнөтүлөт. Кайтарат: { status: 'pending', user }. */
+export const register = ({ first_name, last_name, email, phone, password }) => api('POST', 'auth/register', { first_name, last_name, email, phone, password });
 export async function login({ email, password, remember = true }) {
   const r = await api('POST', 'auth/login', { email, password, remember });
   setToken(r.token, remember);

@@ -15,12 +15,12 @@
 | Ким | Эмне ачык |
 |---|---|
 | Конок (аккаунтсуз) | 1-сабак (теориясы, оюну, тажрыйбасы, тести), прогресс ушул браузерде |
-| Окуучу, `pending` / `rejected` / `suspended` | 1-сабак, өз кабинети жана күтүү экраны |
-| Окуучу, `approved` | 68 сабак, оюндар, лаборатория, симуляторлор, AI, рейтинг, мугалимдин тапшырмалары |
+| Катталып, админ кабыл ала элек (`pending`), четке кагылган (`rejected`) же бөгөттөлгөн (`blocked`) | Кире албайт: кирүү бетинде себеби айтылат. Конок катары 1-сабак ачык |
+| Колдонуучу (`user`), `approved` | 68 сабак, оюндар, лаборатория, симуляторлор, AI, рейтинг, мугалимдин тапшырмалары |
 | Мугалим (`teacher`) | Баары + мугалимдин кабинети (окуучулардын прогресси, тапшырмалар, баалоо, материалдар) |
-| Администратор (`admin`) | Баары + админ панели (уруксат берүү, четке кагуу, токтотуу, мугалим дайындоо, убактылуу пароль, журнал) |
+| Администратор (`admin`) | Баары + админ панели («Колдонуучулар»: жаңы өтүнүчтөр, кабыл алынгандар, четке кагылгандар; кабыл алуу, четке кагуу, бөгөттөө, кайра уруксат, мугалим дайындоо, убактылуу пароль, журнал) |
 
-Ар ким катталганда `student` + `pending` болот. Ролду жана уруксатты админ гана өзгөртөт. Бул backend'де текшерилет
+Каттоо: аты-жөнү, email, телефон, пароль. Ар ким катталганда `user` + `pending` болот, токен берилбейт — өтүнүч админге кетет. Админ аккаунтун ачык каттоо аркылуу түзүүгө болбойт. Ролду жана статусту админ гана өзгөртөт. Кирүүдө жана ар бир API суроосунда статус текшерилет: колдонуучу бөгөттөлсө, анын токени дароо иштебей калат (401 `account_blocked`). Бул backend'де текшерилет
 (`backend/src/middleware/auth.js`, `backend/src/utils/access.js`): баскычты жашыруу гана эмес. Колдонуучунун ролу JWT'ге
 жазылбайт, ар бир суроодо базадан окулат, ошондуктан админ уруксат берсе же алса, ал дароо күчүнө кирет.
 2–68-сабактардын жана оюндардын коду `frontend/dist/assets/p/` папкасында: backend аны уруксаты жок адамга бербейт (401 / 403).
@@ -111,6 +111,7 @@ Backend `frontend/dist` бар болсо, сайтты өзү берет жан
 | `DATABASE_SSL` | жок | алыскы база үчүн SSL өзү күйөт; `true` / `false` менен өзгөрт |
 | `ANTHROPIC_API_KEY` | жок | AI жардамчы үчүн ([console.anthropic.com](https://console.anthropic.com) → API Keys). Жок болсо AI «туташкан эмес» деп ачык айтат |
 | `AI_DAILY_LIMIT` | жок | бир окуучуга күнүнө AI суроолор, демейки 30 |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` | жок | Telegram билдирүүлөрү: жаңы өтүнүч админге келет. Бот: @BotFather → /newbot. Chat id: ботко жазып, `https://api.telegram.org/bot<TOKEN>/getUpdates` ачып, `message.chat.id` ал. Колдонуучуга жыйынтык `users.telegram_chat_id` толтурулса гана жөнөтүлөт. Жок болсо билдирүү жөнөтүлбөйт, калганы иштей берет |
 | `FRONTEND_DIST`, `RUN_MIGRATIONS`, `TRUST_PROXY`, `BCRYPT_ROUNDS` | жок | өзгөчө учурлар үчүн (`backend/src/config/env.js`) |
 
 **`frontend/.env`**: `VITE_API_URL` — API дареги. Бош калса, ошол эле домендеги `/api` колдонулат (backend сайтты өзү бергенде ушундай).
@@ -124,8 +125,8 @@ Backend `frontend/dist` бар болсо, сайтты өзү берет жан
 
 | Метод жана жол | Ким | Эмне |
 |---|---|---|
-| `POST /api/auth/register` | баары | катталуу → `{ token, user }` (дайыма student/pending) |
-| `POST /api/auth/login` | баары | кирүү → `{ token, user }` |
+| `POST /api/auth/register` | баары | `{ first_name, last_name, email, phone, password }` → 201 `{ status: "pending", user }`, токен жок (дайыма user/pending) |
+| `POST /api/auth/login` | баары | кирүү → `{ token, user }`; кабыл алына элек / четке кагылган / бөгөттөлгөн болсо 403 `account_pending` / `account_rejected` / `account_blocked` |
 | `POST /api/auth/logout` | баары | чыгуу (cookie өчөт) |
 | `GET /api/auth/me` | кирген | өзүм жөнүндө |
 | `PATCH /api/auth/password` | кирген | паролду алмаштыруу (учурдагы пароль менен); эски сессиялар жабылат |
@@ -146,15 +147,15 @@ Backend `frontend/dist` бар болсо, сайтты өзү берет жан
 | `POST /api/tasks`, `DELETE /api/tasks/:id`, `GET /api/tasks/:id/submissions`, `PATCH /api/submissions/:id` | мугалим, админ | тапшырма түзүү, өчүрүү, жоопторду баалоо |
 | `POST /api/materials`, `DELETE /api/materials/:id` | мугалим, админ | материал жүктөө (20 МБ), өчүрүү |
 | `GET /api/admin/stats`, `/users`, `/logs` | админ | статистика, колдонуучулар, журнал |
-| `PATCH /api/admin/users/:id/access` | админ | `{ status: approved \| pending \| rejected \| suspended }` |
-| `PATCH /api/admin/users/:id/role` | админ | `{ role: teacher \| student }` |
+| `PATCH /api/admin/users/:id/access` | админ | `{ status: approved \| pending \| rejected \| blocked }` |
+| `PATCH /api/admin/users/:id/role` | админ | `{ role: teacher \| user }` |
 | `POST /api/admin/users/:id/reset-password` | админ | убактылуу пароль (окуучу паролун унутса) |
 | `GET /api/ai`, `POST /api/ai` | уруксаты бар | AI жардамчы (жооп NDJSON агымы менен) |
 | `GET /api/health` | баары | сервер жана база иштеп жатабы |
 
 ## Маалымат базасы
 
-Таблицалар `backend/src/models/migrations/001_init.sql` ичинде. Backend ишке киргенде (же `npm run migrate`) жаңы
+Таблицалар `backend/src/models/migrations/001_init.sql` ичинде, `002_status_phone.sql` телефон жана Telegram талааларын кошот, эски `student` → `user`, `suspended` → `blocked` кылат. Backend ишке киргенде (же `npm run migrate`) жаңы
 миграциялар бир жолу иштейт жана 7 бөлүм менен 68 сабак `backend/src/data/curriculum.json`'дон жүктөлөт.
 
 | Таблица | Эмне |

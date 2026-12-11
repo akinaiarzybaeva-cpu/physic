@@ -5,7 +5,8 @@
 /** Баарына ачык сабактар. Калгандары уруксаты барларга гана (vite.config.js жана backend/src/data/curriculum.json да ушул тизмени колдонот). */
 export const PUBLIC_LESSONS = [1];
 
-/** Колдонуучунун абалы: guest, pending, rejected, suspended, approved, teacher, admin. */
+/** Колдонуучунун абалы: guest, pending, rejected, blocked, approved, teacher, admin.
+    (pending/rejected/blocked колдонуучуну сервер киргизбейт, ошондуктан иш жүзүндө guest, approved, teacher же admin болот.) */
 export function stateOf(user) {
   if (!user) return 'guest';
   if (user.role === 'admin' || user.role === 'teacher') return user.role;

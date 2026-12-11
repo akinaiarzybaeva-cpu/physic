@@ -6,7 +6,10 @@ export const email = z.string({ error: 'required' }).trim().toLowerCase().min(1,
 // bcrypt 72 байттан кийинкисин эске албайт, ошондуктан чек ушул
 const password = z.string({ error: 'required' }).min(8, 'short_password').max(72, 'long_password');
 
-export const registerSchema = z.object({ first_name: name, last_name: name, email, password });
+// Телефон: боштук, сызыкча, кашаа алынып салынат → +996555123456 (9–15 сан)
+export const phone = z.string({ error: 'required' }).trim().min(1, 'required').max(30, 'bad_phone')
+  .transform((v) => v.replace(/[\s()-]/g, '')).pipe(z.string().regex(/^\+?[0-9]{9,15}$/, 'bad_phone'));
+export const registerSchema = z.object({ first_name: name, last_name: name, email, phone, password });
 export const loginSchema = z.object({ email, password: z.string({ error: 'required' }).min(1, 'required').max(200, 'bad_login'), remember: z.boolean().optional() });
 export const passwordSchema = z.object({ current_password: z.string({ error: 'required' }).min(1, 'required').max(200, 'bad_login'), password });
 export const profileSchema = z.object({ first_name: name, last_name: name });
@@ -22,8 +25,8 @@ export const progressSchema = z.object({ xp: z.number().int().min(0).max(10_000_
 
 export const idParam = z.object({ id: z.uuid() });
 export const numParam = z.object({ id: z.coerce.number().int().positive() });
-export const accessSchema = z.object({ status: z.enum(['pending', 'approved', 'rejected', 'suspended']) });
-export const roleSchema = z.object({ role: z.enum(['student', 'teacher']) });
+export const accessSchema = z.object({ status: z.enum(['pending', 'approved', 'rejected', 'blocked']) });
+export const roleSchema = z.object({ role: z.enum(['user', 'teacher']) });
 
 const question = z.discriminatedUnion('type', [
   z.object({ type: z.literal('open'), q: z.string().trim().min(1).max(500) }),

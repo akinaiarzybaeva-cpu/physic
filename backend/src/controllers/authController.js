@@ -3,10 +3,11 @@ import * as users from '../models/userModel.js';
 import { checkPassword, DUMMY_HASH, hashPassword } from '../utils/password.js';
 import { signToken, tokenMaxAge } from '../utils/jwt.js';
 import { fail } from '../utils/httpError.js';
+import { canSignIn, statusError } from '../utils/access.js';
 
 export const COOKIE = 'fz_token';
 
-export function authController({ db, config }) {
+export function authController({ db, config, notify }) {
   /** Токен JSON'до (API үчүн Authorization: Bearer) жана httpOnly cookie'де (корголгон сабак файлдары үчүн гана). */
   function session(res, user, remember = true) {
     const token = signToken(user, { ...config, jwtTtl: remember ? config.jwtTtl : '12h' });
@@ -14,18 +15,23 @@ export function authController({ db, config }) {
     return { token, user: users.publicUser(user) };
   }
   return {
+    /** Ачык каттоо: дайыма role = 'user', status = 'pending' (базанын демейки маанилери; башка талаалар схемада жок, zod аларды алып салат).
+        Токен берилбейт — админ кабыл алмайынча колдонуучу кире албайт. */
     async register(req, res) {
-      const { first_name, last_name, email, password } = req.body;
+      const { first_name, last_name, email, phone, password } = req.body;
       if (await users.findByEmail(db, email)) fail(409, 'email_taken');
-      const user = await users.create(db, { email, first_name, last_name, passwordHash: await hashPassword(password, config.bcryptRounds) })
+      const user = await users.create(db, { email, phone, first_name, last_name, passwordHash: await hashPassword(password, config.bcryptRounds) })
         .catch((e) => (e.code === '23505' ? fail(409, 'email_taken') : Promise.reject(e)));
-      res.status(201).json(session(res, user));
+      notify?.newRequest(user); // күтүлбөйт: Telegram иштебесе да каттоо бүтөт
+      res.status(201).json({ status: user.access_status, user: users.publicUser(user) });
     },
     async login(req, res) {
       const { email, password, remember = true } = req.body;
       const user = await users.findByEmail(db, email);
       const ok = await checkPassword(password, user?.password_hash ?? DUMMY_HASH);
       if (!user || !ok) fail(401, 'bad_login');
+      // Пароль туура, бирок өтүнүч кабыл алына элек / четке кагылган / бөгөттөлгөн — токен берилбейт
+      if (!canSignIn(user)) fail(403, statusError(user));
       await users.touchLogin(db, user.id);
       res.json(session(res, user, remember));
     },

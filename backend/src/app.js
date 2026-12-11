@@ -8,11 +8,12 @@ import { createAuth } from './middleware/auth.js';
 import { frontendStatic } from './middleware/static.js';
 import { errorHandler, notFound } from './middleware/error.js';
 import { apiRoutes } from './routes/index.js';
+import { createNotifier } from './services/notifyService.js';
 
-export function createApp({ db, config, ai }) {
+export function createApp({ db, config, ai, notify = createNotifier(config) }) {
   const app = express();
   const auth = createAuth({ db, config });
-  const ctx = { db, config, ai, auth };
+  const ctx = { db, config, ai, auth, notify };
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', config.trustProxy); // Render/Nginx артында чыныгы IP (rate limit үчүн)
 

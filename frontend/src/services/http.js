@@ -46,7 +46,12 @@ export async function request(method, path, body, { signal } = {}) {
   if (!res.ok) {
     const err = json ? await res.json().catch(() => ({})) : {};
     // Сессиянын мөөнөтү бүттү же пароль башка жерде алмашты: токенди өчүрүп, кайра кирүүнү сурайбыз
-    if (err.error === 'session_expired') { setToken(null); dispatchEvent(new Event('fizoyun:logout')); }
+    // Админ аккаунтту бөгөттөсө же уруксатты алса (account_*), себеби кирүү бетинде көрсөтүлөт
+    if (res.status === 401 && token && /^(session_expired|account_(pending|rejected|blocked))$/.test(err.error)) {
+      setToken(null);
+      try { sessionStorage.setItem('fizoyun-logout-reason', err.error); } catch (e) { /* жеке режим */ }
+      dispatchEvent(new Event('fizoyun:logout'));
+    }
     throw new AppError(err.error ?? (res.status >= 500 || !json ? 'offline' : 'unknown'), err);
   }
   return res;

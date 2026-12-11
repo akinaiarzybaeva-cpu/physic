@@ -5,7 +5,7 @@ import * as users from '../models/userModel.js';
 import { hashPassword, tempPassword } from '../utils/password.js';
 import { fail } from '../utils/httpError.js';
 
-export function adminController({ db, config }) {
+export function adminController({ db, config, notify }) {
   /** Өзгөртүүгө боло турган колдонуучу (өзү эмес, админ эмес). */
   async function target(req) {
     if (req.params.id === req.user.id) fail(403, 'self');
@@ -18,10 +18,10 @@ export function adminController({ db, config }) {
   return {
     async stats(req, res) {
       const r = await db.query(`select count(*)::int as total,
-          count(*) filter (where role = 'student' and access_status = 'pending')::int as pending,
-          count(*) filter (where role = 'student' and access_status = 'approved')::int as approved,
-          count(*) filter (where role = 'student' and access_status = 'rejected')::int as rejected,
-          count(*) filter (where role = 'student' and access_status = 'suspended')::int as suspended,
+          count(*) filter (where role = 'user' and access_status = 'pending')::int as pending,
+          count(*) filter (where role = 'user' and access_status = 'approved')::int as approved,
+          count(*) filter (where role = 'user' and access_status = 'rejected')::int as rejected,
+          count(*) filter (where role = 'user' and access_status = 'blocked')::int as blocked,
           count(*) filter (where role = 'teacher')::int as teachers,
           count(*) filter (where role = 'admin')::int as admins
         from users`);
@@ -37,7 +37,7 @@ export function adminController({ db, config }) {
         order by l.created_at desc limit 50`);
       res.json({ logs: r.rows });
     },
-    /** Окуучуга уруксат берүү, алуу, токтотуу же четке кагуу. */
+    /** Колдонуучунун статусу: approved (кабыл алуу / кайра уруксат), rejected (четке кагуу), blocked (бөгөттөө), pending. */
     async setAccess(req, res) {
       const u = await target(req);
       const { status } = req.body;
@@ -50,6 +50,7 @@ export function adminController({ db, config }) {
         await log(q, req, `status:${status}`);
         return r.rows[0];
       });
+      if (u.access_status !== status) notify?.decision(out, status);
       res.json({ user: users.publicUser(out) });
     },
     /** Мугалим дайындоо же кайра окуучу кылуу. Мугалимге уруксат автоматтык түрдө берилет. */

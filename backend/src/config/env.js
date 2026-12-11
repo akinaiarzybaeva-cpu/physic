@@ -26,5 +26,7 @@ export function loadConfig(env = process.env) {
     aiKey: env.ANTHROPIC_API_KEY ?? '',
     aiModel: env.AI_MODEL || 'claude-opus-5-5',
     aiDailyLimit: Math.max(1, Number(env.AI_DAILY_LIMIT) || 30),
+    telegramToken: env.TELEGRAM_BOT_TOKEN ?? '',
+    telegramAdminChat: env.TELEGRAM_ADMIN_CHAT_ID ?? '',
   };
 }

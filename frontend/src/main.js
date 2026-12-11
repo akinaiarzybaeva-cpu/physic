@@ -15,6 +15,7 @@ import { kyOnly, LANGS, lang, setLang, t } from './core/i18n.js';
 import { icon } from './core/icons.js';
 import { watchGoals } from './core/goals.js';
 import * as account from './core/account.js';
+import { getToken } from './services/http.js';
 import { can } from './core/access.js';
 
 // topics/<slug>/index.js файлдары автоматтык түрдө табылат ("_" менен башталган папкалар — шаблон, кирбейт).
@@ -175,7 +176,9 @@ document.addEventListener('click', (e) => {
 
 /* Кирүү же чыгуу: кулпуланган беттер кайра текшерилет, «Кабинет» шилтемеси жаңырат */
 const cab = document.querySelector('nav a[data-v="account"]');
-const paintCab = (u) => { cab.lastChild.textContent = u ? (u.first_name || t('Кабинет')) : t('Кирүү'); };
+const authBtns = document.getElementById('auth-btns');
+authBtns.hidden = !!getToken(); // сессия калыбына келгенче баскычтар жалт этип көрүнбөсүн
+const paintCab = (u) => { cab.lastChild.textContent = u ? (u.first_name || t('Кабинет')) : t('Кабинет'); authBtns.hidden = !!u; };
 let booted = false;
 account.onUser((u) => {
   paintCab(u);

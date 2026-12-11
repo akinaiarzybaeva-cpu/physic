@@ -1,73 +1,93 @@
-/* Администратордун панели (#admin): статистика, күтүп жаткан арыздар, колдонуучуларды башкаруу, паролду калыбына келтирүү, журнал.
-   Ар бир аракет backend'дин /api/admin маршруттары аркылуу: сервер адегенде ролду текшерет (middleware/auth.js),
-   ошондуктан бул баракчаны админ эмес адам ачып, баскычтарды өзү жасап алса да, эч нерсе өзгөрбөйт. */
+/* Администратордун панели (#admin): статистика, «Колдонуучулар» (жаңы өтүнүчтөр, кабыл алынгандар, четке кагылгандар),
+   паролду калыбына келтирүү, журнал.
+   Ар бир аракет backend'дин /api/admin маршруттары аркылуу: сервер адегенде ролду жана аккаунттун статусун текшерет
+   (middleware/auth.js), ошондуктан бул баракчаны админ эмес адам ачып, баскычтарды өзү жасап алса да, эч нерсе өзгөрбөйт. */
 import { t } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { AppError } from '../core/api.js';
 import { esc } from '../core/ui.js';
 import * as account from '../core/account.js';
 import * as adminApi from '../services/adminService.js';
-import { ROLES, STATUS, badge, fullName } from './account.js';
+import { ROLES, badge, fullName } from './account.js';
 import { showStudent } from './teacher.js';
 import { when } from './me.js';
 
 const plain = (u) => `${u.first_name} ${u.last_name}`.trim() || u.email;
 
+/** Үч бөлүм: ар бири кайсы колдонуучуларды көрсөтөт. Мугалимдер жана админдер «кабыл алынгандарда». */
+const TABS = {
+  pending: (u) => u.role === 'user' && u.status === 'pending',
+  approved: (u) => u.role !== 'user' || u.status === 'approved' || u.status === 'blocked',
+  rejected: (u) => u.role === 'user' && u.status === 'rejected',
+};
+
 export function mountAdmin(root) {
   root.innerHTML = `<h1 class="ltitle">${icon('ShieldCheck', 30)} ${t('Администратордун панели')}</h1>
 <section class="sec"><h2>${t('Статистика')}</h2><div data-ref="stats"><p class="sub">${t('Жүктөлүүдө…')}</p></div></section>
-<section class="sec"><h2>${t('Күтүп жаткан арыздар')}</h2><div data-ref="pending"></div></section>
-<section class="sec"><h2>${t('Колдонуучулар')}</h2><div class="cfind"><input type="search" data-ref="q" aria-label="${t('Издөө')}" placeholder="${t('Аты же email боюнча издөө')}">
-<select data-ref="role" aria-label="${t('Ролу боюнча')}"><option value="">${t('Бардык ролдор')}</option>${Object.entries(ROLES()).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-<select data-ref="status" aria-label="${t('Абалы боюнча')}"><option value="">${t('Бардык абалдар')}</option>${Object.entries(STATUS()).map(([k, [v]]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
-<div class="fb" data-ref="fb" role="status"></div><div data-ref="users"></div><div data-ref="one"></div></section>
+<section class="sec"><h2>${icon('Users', 24)} ${t('Колдонуучулар')}</h2>
+<div class="utabs" role="tablist" data-ref="tabs">
+<button class="chip" role="tab" data-tab="pending">${t('Жаңы өтүнүчтөр')}<b data-count="pending">0</b></button>
+<button class="chip" role="tab" data-tab="approved">${t('Кабыл алынган колдонуучулар')}<b data-count="approved">0</b></button>
+<button class="chip" role="tab" data-tab="rejected">${t('Четке кагылгандар')}<b data-count="rejected">0</b></button></div>
+<div class="cfind"><input type="search" data-ref="q" aria-label="${t('Издөө')}" placeholder="${t('Аты, email же телефон боюнча издөө')}"></div>
+<div class="fb" data-ref="fb" role="status"></div><div data-ref="users" role="tabpanel"><p class="sub">${t('Жүктөлүүдө…')}</p></div><div data-ref="one"></div></section>
 <section class="sec"><h2>${t('Аракеттердин журналы')}</h2><div data-ref="log"></div></section>`;
   const ref = (n) => root.querySelector(`[data-ref="${n}"]`);
   let users = [];
+  let tab = 'pending';
   const me = () => account.getUser();
 
   async function load() {
     try {
       const [stats, list, log] = await Promise.all([adminApi.stats(), adminApi.users(), adminApi.logs()]);
       users = list;
-      ref('stats').innerHTML = `<div class="stats"><div><b>${stats.total}</b><span>${t('бардык колдонуучу')}</span></div><div><b>${stats.pending}</b><span>${t('күтүп жаткан арыз')}</span></div><div><b>${stats.approved}</b><span>${t('уруксат алган окуучу')}</span></div><div><b>${stats.rejected}</b><span>${t('четке кагылган')}</span></div><div><b>${stats.suspended}</b><span>${t('токтотулган')}</span></div><div><b>${stats.teachers}</b><span>${t('мугалим')}</span></div></div>`;
-      const pending = users.filter((u) => u.role === 'student' && u.status === 'pending');
-      ref('pending').innerHTML = pending.length ? table(pending, (u) => `<button class="chip ok" data-act="approved" data-id="${u.id}">✓ ${t('Уруксат берүү')}</button> <button class="chip" data-act="rejected" data-id="${u.id}">✗ ${t('Четке кагуу')}</button>`) : `<p class="sub">${t('Жаңы арыз жок.')}</p>`;
-      const ACT = { 'status:approved': t('уруксат берди'), 'status:rejected': t('четке какты'), 'status:suspended': t('токтотту'), 'status:pending': t('текшерүүгө кайтарды'), 'role:teacher': t('мугалим кылды'), 'role:student': t('окуучу кылды'), 'password:reset': t('убактылуу пароль берди') };
+      ref('stats').innerHTML = `<div class="stats"><div><b>${stats.total}</b><span>${t('бардык колдонуучу')}</span></div><div><b>${stats.pending}</b><span>${t('жаңы өтүнүч')}</span></div><div><b>${stats.approved}</b><span>${t('кабыл алынган')}</span></div><div><b>${stats.rejected}</b><span>${t('четке кагылган')}</span></div><div><b>${stats.blocked}</b><span>${t('бөгөттөлгөн')}</span></div><div><b>${stats.teachers}</b><span>${t('мугалим')}</span></div></div>`;
+      const ACT = { 'status:approved': t('кабыл алды'), 'status:rejected': t('четке какты'), 'status:blocked': t('бөгөттөдү'), 'status:pending': t('текшерүүгө кайтарды'), 'role:teacher': t('мугалим кылды'), 'role:user': t('окуучу кылды'), 'password:reset': t('убактылуу пароль берди') };
       ref('log').innerHTML = log.length ? `<ul class="log">${log.map((x) => `<li>${esc(x.admin_name || '—')} → ${esc(x.target_name || '—')}: ${ACT[x.action] ?? esc(x.action)} <time>${when(x.created_at)}</time></li>`).join('')}</ul>` : `<p class="sub">${t('Азырынча бош.')}</p>`;
       paintUsers();
-    } catch (e) { ref('stats').innerHTML = `<p class="fb show b">${AppError.from(e).message}</p>`; }
+    } catch (e) {
+      const msg = `<p class="fb show b">${AppError.from(e).message}</p>`;
+      ref('stats').innerHTML = msg;
+      ref('users').innerHTML = msg;
+    }
   }
 
-  function table(list, actions) {
-    return `<div class="scroll"><table class="tab"><thead><tr><th>${t('Аты-жөнү')}</th><th>Email</th><th>${t('Ролу')}</th><th>${t('Абалы')}</th><th>${t('Катталган күнү')}</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${u.role === 'student' ? `<button class="lnk" data-open="${u.id}">${fullName(u)}</button>` : fullName(u)}</td><td>${esc(u.email)}</td><td>${ROLES()[u.role]}</td><td>${u.role === 'student' ? badge(u.status) : '—'}</td><td>${when(u.created_at)}</td><td class="acts">${actions(u)}</td></tr>`).join('')}</tbody></table></div>`;
+  /** Таблица: аты-жөнү, email, телефон, (кабыл алынгандарда ролу жана абалы), катталган күнү, аракеттер. */
+  function table(list) {
+    const full = tab === 'approved';
+    // data-l: телефондо таблица карточкаларга айланганда талаанын аталышы (components.css, .ucards)
+    const L = { phone: esc(t('Телефон')), role: esc(t('Ролу')), status: esc(t('Абалы')), date: esc(t('Катталган күнү')) };
+    return `<div class="scroll"><table class="tab ucards"><thead><tr><th>${t('Аты-жөнү')}</th><th>Email</th><th>${t('Телефон')}</th>${full ? `<th>${t('Ролу')}</th><th>${t('Абалы')}</th>` : ''}<th>${t('Катталган күнү')}</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td class="uname">${u.role === 'user' && u.status === 'approved' ? `<button class="lnk" data-open="${u.id}">${fullName(u)}</button>` : fullName(u)}</td><td>${esc(u.email)}</td><td data-l="${L.phone}">${u.phone ? `<a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>` : '—'}</td>${full ? `<td data-l="${L.role}">${ROLES()[u.role] ?? esc(u.role)}</td><td data-l="${L.status}">${u.role === 'user' ? badge(u.status) : '—'}</td>` : ''}<td data-l="${L.date}">${when(u.created_at)}</td><td class="acts">${actions(u)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
-  /** Колдонуучунун абалына жараша мүмкүн болгон аракеттер. Админдин өзү жана башка админдер өзгөрбөйт. */
+  /** Колдонуучунун абалына жараша мүмкүн болгон аракеттер. Админдин өзү жана башка админдер өзгөрбөйт (сервер да текшерет). */
   function actions(u) {
     if (u.role === 'admin' || u.id === me().id) return '';
     const b = (act, label, kind = '') => `<button class="chip${kind}" data-act="${act}" data-id="${u.id}">${label}</button>`;
     const pass = b('password', t('Убактылуу пароль'));
-    if (u.role === 'teacher') return `${b('role:student', t('Окуучу кылуу'))} ${pass}`;
-    const s = u.status;
-    return [
-      s !== 'approved' && b('approved', s === 'suspended' ? t('Калыбына келтирүү') : t('Уруксат берүү'), ' ok'),
-      s === 'approved' && b('pending', t('Уруксатты алуу')),
-      s !== 'suspended' && s !== 'rejected' && b('suspended', t('Токтотуу')),
-      s === 'pending' && b('rejected', t('Четке кагуу')),
-      b('role:teacher', t('Мугалим кылуу')),
-      pass,
-    ].filter(Boolean).join(' ');
+    if (u.role === 'teacher') return `${b('role:user', t('Окуучу кылуу'))} ${pass}`;
+    if (u.status === 'pending') return `${b('approved', `✓ ${t('Кабыл алуу')}`, ' ok')} ${b('rejected', `✗ ${t('Четке кагуу')}`, ' bad')}`;
+    if (u.status === 'rejected') return b('approved', `✓ ${t('Кайра кабыл алуу')}`, ' ok');
+    if (u.status === 'blocked') return `${b('approved', t('Кайра уруксат берүү'), ' ok')} ${pass}`;
+    return `${b('blocked', t('Бөгөттөө'), ' bad')} ${b('role:teacher', t('Мугалим кылуу'))} ${pass}`;
   }
 
   function paintUsers() {
+    for (const [k, fits] of Object.entries(TABS)) root.querySelector(`[data-count="${k}"]`).textContent = users.filter(fits).length;
+    root.querySelectorAll('[data-tab]').forEach((b) => { const on = b.dataset.tab === tab; b.setAttribute('aria-pressed', on); b.setAttribute('aria-selected', on); });
     const q = ref('q').value.trim().toLowerCase();
-    const role = ref('role').value;
-    const status = ref('status').value;
-    const shown = users.filter((u) => (!q || `${u.first_name} ${u.last_name} ${u.email}`.toLowerCase().includes(q)) && (!role || u.role === role) && (!status || (u.role === 'student' && u.status === status)));
-    ref('users').innerHTML = shown.length ? `<p class="sub">${t('Табылды')}: ${shown.length}</p>${table(shown, actions)}` : `<p class="sub">${t('Табылган жок.')}</p>`;
+    const shown = users.filter(TABS[tab]).filter((u) => !q || `${u.first_name} ${u.last_name} ${u.email} ${u.phone ?? ''}`.toLowerCase().includes(q));
+    const empty = { pending: t('Жаңы өтүнүч жок.'), approved: t('Табылган жок.'), rejected: t('Четке кагылган өтүнүч жок.') }[tab];
+    ref('users').innerHTML = shown.length ? table(shown) : `<p class="sub">${q ? t('Табылган жок.') : empty}</p>`;
   }
-  ['q', 'role', 'status'].forEach((n) => { ref(n).oninput = paintUsers; });
+  ref('q').oninput = paintUsers;
+  ref('tabs').onclick = (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    tab = b.dataset.tab;
+    ref('one').innerHTML = '';
+    paintUsers();
+  };
 
   root.addEventListener('click', async (e) => {
     const open = e.target.closest('[data-open]');
@@ -79,24 +99,30 @@ export function mountAdmin(root) {
     const fb = ref('fb');
     if (act === 'role:teacher' && !confirm(t('{name} мугалим болот: окуучулардын жыйынтыктарын көрүп, тапшырма бере алат. Улантайынбы?', { name: plain(u) }))) return;
     if (act === 'password' && !confirm(t('{name} үчүн жаңы убактылуу пароль түзүлөт, эски паролу иштебей калат. Улантайынбы?', { name: plain(u) }))) return;
+    if (act === 'blocked' && !confirm(t('{name} бөгөттөлөт: сайттан дароо чыгат жана кире албайт. Улантайынбы?', { name: plain(u) }))) return;
+    if (act === 'rejected' && !confirm(t('{name} өтүнүчү четке кагылат. Улантайынбы?', { name: plain(u) }))) return;
     b.disabled = true;
+    const label = b.innerHTML;
+    b.textContent = t('Сакталууда…');
     try {
       if (act === 'password') {
         const pw = await adminApi.resetPassword(u.id);
         fb.className = 'fb show g';
         fb.textContent = t('{name} үчүн убактылуу пароль: {pw}. Аны окуучуга өзүң бер; кирген соң ал паролун алмаштырсын.', { name: plain(u), pw });
         b.disabled = false;
+        b.innerHTML = label;
         return;
       }
       if (act.startsWith('role:')) await adminApi.setRole(u.id, act.slice(5));
       else await adminApi.setAccess(u.id, act);
       fb.className = 'fb show g';
-      fb.textContent = `${plain(u)}: ${t('сакталды')}.`;
+      fb.textContent = `${plain(u)}: ${{ approved: t('кабыл алынды'), rejected: t('четке кагылды'), blocked: t('бөгөттөлдү') }[act] ?? t('сакталды')}.`;
       await load();
     } catch (x) {
       fb.className = 'fb show b';
       fb.textContent = AppError.from(x).message;
       b.disabled = false;
+      b.innerHTML = label;
     }
   });
 

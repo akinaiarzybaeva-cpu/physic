@@ -18,8 +18,8 @@ export function teacherController({ db }) {
       const [people, rows] = await Promise.all([
         db.query(`select u.id, u.email, u.first_name, u.last_name, u.role, u.access_status, u.avatar_file, u.created_at, u.approved_at, u.last_login_at,
             coalesce(s.xp, 0) as xp, s.updated_at as progress_at
-          from users u left join progress_state s on s.user_id = u.id where u.role = 'student' order by u.last_name, u.first_name`),
-        db.query("select p.user_id, p.lesson_id, p.completed, p.best_ok, p.best_total, p.percent from progress p join users u on u.id = p.user_id where u.role = 'student'"),
+          from users u left join progress_state s on s.user_id = u.id where u.role = 'user' order by u.last_name, u.first_name`),
+        db.query("select p.user_id, p.lesson_id, p.completed, p.best_ok, p.best_total, p.percent from progress p join users u on u.id = p.user_id where u.role = 'user'"),
       ]);
       const by = new Map();
       rows.rows.forEach((r) => by.set(r.user_id, [...(by.get(r.user_id) ?? []), r]));
@@ -55,7 +55,7 @@ export function teacherController({ db }) {
     },
     /** Окуучу тапшырат. Тандоо суроолорун сервер текшерет, ачык суроолорду мугалим баалайт. */
     async submit(req, res) {
-      if (req.user.role !== 'student') fail(403, 'forbidden');
+      if (req.user.role !== 'user') fail(403, 'forbidden');
       const t = await taskOf(req.params.id);
       if (!t.questions) fail(400, 'bad_input');
       const { answers } = req.body;

@@ -74,7 +74,7 @@ async function recheck() {
     const u = await auth.me();
     if (!sameAccess(user, u)) location.reload();
   } catch (e) {
-    if (e.code === 'need_login' || e.code === 'session_expired') location.reload();
+    if (e.code === 'need_login' || e.code === 'session_expired' || e.code?.startsWith('account_')) location.reload();
   }
 }
 document.addEventListener('visibilitychange', recheck);
@@ -96,9 +96,9 @@ export function restore() {
 }
 
 /* ---------- аракеттер ---------- */
-/** Катталуу: дароо кирет. Аккаунт администратор уруксат бергенче 'pending' абалында. */
+/** Катталуу: өтүнүч администраторго жөнөтүлөт ('pending'). Кирүү администратор кабыл алгандан кийин гана. */
 export async function signUp(fields) {
-  await enter(await auth.register(fields));
+  return auth.register(fields);
 }
 export async function signIn({ email, password, remember }) {
   await enter(await auth.login({ email, password, remember }));
