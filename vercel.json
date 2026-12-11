@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo Vercel: site is on Render, nothing to install",
+  "buildCommand": "mkdir -p vercel-out && echo '<!doctype html><meta http-equiv=\"refresh\" content=\"0;url=https://physic-bqpg.onrender.com/\"><a href=\"https://physic-bqpg.onrender.com/\">ФизОюн</a>' > vercel-out/index.html",
+  "outputDirectory": "vercel-out",
+  "redirects": [
+    { "source": "/:path*", "destination": "https://physic-bqpg.onrender.com/:path*", "permanent": false }
+  ]
+}

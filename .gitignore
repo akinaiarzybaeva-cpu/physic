@@ -6,3 +6,4 @@ dist/
 !.env.example
 .pgdata/
 *.log
+vercel-out/
