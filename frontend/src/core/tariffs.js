@@ -1,16 +1,27 @@
-/* Тарифтердин аталышы жана мүмкүнчүлүктөрү (баасы серверден, админ панелинен өзгөрөт). */
+/* Тариф: бир гана STANDARD (баасы серверден, демейки 500 сом, админ панелинен өзгөрөт). */
 import { t } from './i18n.js';
 import { esc } from './ui.js';
+import { icon } from './icons.js';
 
-export const tariffName = (id) => ({ standard: t('Стандарт'), pro: 'Pro' })[id] ?? id;
-export const tariffFeatures = (id) => [
-  t('Бардык 68 сабак, оюндар, лаборатория жана симуляторлор'),
-  id === 'pro' ? t('AI мугалим Pro: тест генератору, эксперимент жардамчысы, күнүнө көбүрөөк суроо') : t('AI мугалим Free: түшүндүрүү жана маселе чыгаруу'),
+export const tariffName = () => 'STANDARD';
+export const tariffFeatures = () => [
+  t('Бардык 68 сабак: теория, тест, оюн жана тажрыйба'),
+  t('Виртуалдык лаборатория жана симуляторлор'),
+  t('AI мугалим: түшүндүрүү жана маселе чыгаруу'),
+  t('Прогресс, рейтинг жана мугалимдин тапшырмалары'),
 ];
 export const money = (amount, currency) => (amount > 0 ? `${Number(amount).toLocaleString('ru-RU')} ${esc(currency)}` : t('баасы коюла элек'));
 
-/** Тариф тандоо карточкалары (радио баскычтар). */
-export function tariffCards(tariffs, currency, selected, name = 'tariff') {
-  return `<div class="tariffs" role="radiogroup">${tariffs.map((x) => `<label class="tcard"><input type="radio" name="${name}" value="${x.id}"${x.id === selected ? ' checked' : ''}>
-<span class="tname">${tariffName(x.id)}</span><b class="tprice">${money(x.price, currency)}</b><ul>${tariffFeatures(x.id).map((f) => `<li>${f}</li>`).join('')}</ul></label>`).join('')}</div>`;
+/**
+ * Тарифтин карточкасы. button: { label, ref } — «Сатып алуу» баскычы (data-ref менен; аракетин бет өзү берет).
+ * state: 'active' — тариф активдүү (төлөм тастыкталган), баскыч жок.
+ */
+export function tariffCard({ price, currency }, { button, state } = {}) {
+  const [whole, unit] = price > 0 ? [Number(price).toLocaleString('ru-RU'), esc(currency)] : [null, null];
+  return `<article class="tcard1${state === 'active' ? ' active' : ''}" aria-label="${tariffName()}">
+<div class="ttop"><span class="tbadge">${icon('Star', 16)} ${tariffName()}</span>${state === 'active' ? `<span class="tactive">${icon('CircleCheck', 16)} ${t('Активдүү')}</span>` : ''}</div>
+<div class="tprice1">${whole ? `<b>${whole}</b><span>${unit}</span>` : `<span>${t('баасы коюла элек')}</span>`}</div>
+<p class="tnote">${t('Бир жолу төлөйсүз — бардык окуу материалдары ачылат.')}</p>
+<ul class="tfeat">${tariffFeatures().map((f) => `<li>${icon('CircleCheck', 18)}<span>${f}</span></li>`).join('')}</ul>
+${button ? `<button type="button" class="btn y big tbuy" data-ref="${button.ref}">${icon('Wallet', 20)} ${button.label}</button>` : ''}</article>`;
 }

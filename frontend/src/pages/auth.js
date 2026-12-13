@@ -9,7 +9,7 @@ import { t } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { AppError } from '../core/api.js';
 import * as account from '../core/account.js';
-import { tariffCards } from '../core/tariffs.js';
+import { tariffCard } from '../core/tariffs.js';
 import * as payApi from '../services/paymentService.js';
 import '../styles/payment.css';
 
@@ -103,17 +103,25 @@ export function mountAuth(root, mode) {
       });
     } else if (mode === 'register') {
       root.innerHTML = card(t('Катталуу'), `<p class="sub">${t('Катталгандан кийин төлөм жүргүзүп, чекти WhatsApp аркылуу жөнөтөсүз. Администратор төлөмдү тастыктагандан кийин бардык сабактар ачылат.')}</p>
+<div data-ref="tariffs"></div>
 <form class="frm">${input('full_name', t('Аты-жөнү'), `maxlength="121" autocomplete="name" placeholder="${t('Мисалы: Айдай Асанова')}" required`)}
 ${input('email', 'Email', 'type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" required')}
 ${input('phone', t('Телефон'), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="+996 555 123 456" required')}
 ${password('password', t('Пароль (кеминде 8 белги)'), 'new-password')}${password('password2', t('Паролду кайталоо'), 'new-password')}
-<div data-ref="tariffs"></div>
 <label class="check"><input type="checkbox" name="terms" required> ${t('Сайттын эрежелерине макулмун: аккаунтту өзүм гана колдоном, атымды туура жазам, башкалардын маалыматын издебейм.')}</label>${fb}
 <button class="btn y">${t('Запрос жөнөтүү')}</button></form>`, `${t('Аккаунтуң барбы?')} <a href="#login">${t('Кирүү')}</a>`);
       const form = root.querySelector('form');
-      // Тарифтер жана баалары серверден (админ өзгөртөт). Жүктөлбөсө тандоо жок — сервер демейки тарифти коёт.
+      // STANDARD тарифи, баасы серверден (админ өзгөртөт). «Сатып алуу» — каттоону жөнөтөт (андан кийин төлөм баракчасы ачылат).
       payApi.settings().then((s) => {
-        if (s.tariffs.length) form.querySelector('[data-ref="tariffs"]').innerHTML = `<span class="flbl">${t('Тариф')}</span>${tariffCards(s.tariffs, s.currency, s.tariffs[0].id)}`;
+        const box = root.querySelector('[data-ref="tariffs"]');
+        const tr = s.tariffs.find((x) => x.id === 'standard');
+        if (!box || !tr) return;
+        box.innerHTML = tariffCard({ price: tr.price, currency: s.currency }, { button: { label: t('Сатып алуу'), ref: 'buy' } });
+        box.querySelector('[data-ref="buy"]').onclick = () => {
+          const empty = [...form.querySelectorAll('input[required]')].find((i) => (i.type === 'checkbox' ? !i.checked : !i.value.trim()));
+          if (empty) { empty.scrollIntoView({ behavior: 'smooth', block: 'center' }); empty.focus({ preventScroll: true }); }
+          else form.requestSubmit();
+        };
       }).catch(() => {});
       const names = (v = '') => v.trim().split(/\s+/).filter(Boolean);
       const checkReg = (d) => {
@@ -124,7 +132,7 @@ ${password('password', t('Пароль (кеминде 8 белги)'), 'new-pas
       };
       onSubmit(form, checkReg, async (d) => {
         const [first_name, ...rest] = names(d.full_name);
-        const r = await account.signUp({ first_name, last_name: rest.join(' '), email: d.email, phone: cleanPhone(d.phone), password: d.password, tariff: d.tariff || undefined });
+        const r = await account.signUp({ first_name, last_name: rest.join(' '), email: d.email, phone: cleanPhone(d.phone), password: d.password });
         // Кирбейбиз: өтүнүч администраторго кетти. Төлөм баракчасына өтөбүз (төлөм токени менен гана).
         if (r?.payment_token) {
           payApi.setPayToken(r.payment_token);

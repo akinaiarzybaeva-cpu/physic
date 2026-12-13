@@ -9,8 +9,7 @@ const password = z.string({ error: 'required' }).min(8, 'short_password').max(72
 // Телефон: боштук, сызыкча, кашаа алынып салынат → +996555123456 (9–15 сан)
 export const phone = z.string({ error: 'required' }).trim().min(1, 'required').max(30, 'bad_phone')
   .transform((v) => v.replace(/[\s()-]/g, '')).pipe(z.string().regex(/^\+?[0-9]{9,15}$/, 'bad_phone'));
-export const tariffSchema = z.object({ tariff: z.enum(['standard', 'pro'], { error: 'bad_input' }) });
-export const registerSchema = z.object({ first_name: name, last_name: name, email, phone, password, tariff: z.enum(['standard', 'pro']).optional() });
+export const registerSchema = z.object({ first_name: name, last_name: name, email, phone, password, tariff: z.literal('standard').optional() });
 export const paymentStatusSchema = z.object({ status: z.enum(['reviewing', 'confirmed', 'rejected']), reason: z.string().trim().max(300).default('') });
 const price = z.number().int().min(0).max(10_000_000);
 export const paymentSettingsSchema = z.object({
@@ -19,8 +18,7 @@ export const paymentSettingsSchema = z.object({
   message: z.string().trim().max(1000).optional(),
   currency: z.string().trim().min(1).max(10).optional(),
   tariffs: z.object({
-    standard: z.object({ price, enabled: z.boolean() }).partial().strict().optional(),
-    pro: z.object({ price, enabled: z.boolean() }).partial().strict().optional(),
+    standard: z.object({ price }).strict(),
   }).strict().optional(),
 }).strict();
 export const loginSchema = z.object({ email, password: z.string({ error: 'required' }).min(1, 'required').max(200, 'bad_login'), remember: z.boolean().optional() });

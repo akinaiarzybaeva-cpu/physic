@@ -16,7 +16,6 @@ const headers = () => (!getToken() && payToken() ? { 'X-Payment-Token': payToken
 export const settings = () => api('GET', 'payment/settings');
 /** { payment, user, settings } */
 export const me = () => api('GET', 'payment/me', null, { headers: headers() });
-export const setTariff = (tariff) => api('PATCH', 'payment/me', { tariff }, { headers: headers() });
 export const receiptSent = () => api('POST', 'payment/me/receipt-sent', null, { headers: headers() });
 export const qrUrl = (path) => fileUrl(path);
 /** Демейки QR (O!Деньги / ELQR): frontend/public/payment-qr.png. Админ панелден жаңысы жүктөлсө, ошол көрсөтүлөт. */

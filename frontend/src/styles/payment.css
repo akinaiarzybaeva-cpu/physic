@@ -1,14 +1,21 @@
 /* Төлөм: тарифтин карточкалары (катталууда да), кадамдар, QR терезеси, абалдын белгилери (админде да). */
-.flbl { display: block; font-weight: 600; margin: 4px 0 8px; }
-.tariffs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 8px; }
-.tcard { position: relative; display: grid; gap: 4px; padding: 14px 16px 12px 44px; border: 2.5px solid var(--ink); border-radius: 16px 6px 16px 8px; background: var(--card); cursor: pointer; transition: transform .15s, box-shadow .15s; }
-.tcard:hover { transform: translateY(-2px); }
-.tcard input { position: absolute; left: 14px; top: 16px; width: 20px; height: 20px; accent-color: #047857; }
-.tcard:has(input:checked) { box-shadow: 4px 5px 0 var(--ink); background: light-dark(#e3f6ec, #123a2d); }
-.tcard:has(input:focus-visible) { outline: 3px solid var(--red); outline-offset: 3px; }
-.tname { font-weight: 800; font-size: 18px; }
-.tprice { font-size: 22px; }
-.tcard ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; color: var(--soft); }
+/* STANDARD тарифинин карточкасы: катталууда, төлөм баракчасында жана кабинетте. */
+.tcard1 { position: relative; display: grid; gap: 12px; width: 100%; max-width: 440px; margin: 10px 0 14px; padding: 20px 22px 22px; border: 2.5px solid var(--ink); border-radius: 22px 8px 22px 10px; background: linear-gradient(160deg, light-dark(#fffbe6, #23293d) 0%, var(--card) 55%); box-shadow: 5px 6px 0 var(--ink); overflow: hidden; animation: pop .35s; }
+.tcard1::after { content: ''; position: absolute; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: var(--yel); opacity: .35; pointer-events: none; }
+.tcard1.active { border-color: var(--ok); box-shadow: 5px 6px 0 var(--ok); }
+.ttop { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.tbadge, .tactive { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; font: 800 13px/1 Rubik, sans-serif; letter-spacing: .08em; }
+.tbadge { background: var(--ink); color: var(--bg); }
+.tactive { background: var(--ok); color: var(--bg); letter-spacing: 0; }
+.tprice1 { display: flex; gap: 8px; align-items: baseline; font-family: Rubik, sans-serif; }
+.tprice1 b { font-size: clamp(40px, 11vw, 54px); font-weight: 900; line-height: 1; }
+.tprice1 span { font-size: 20px; font-weight: 700; color: var(--soft); }
+.tnote { margin: 0; color: var(--soft); font-size: 15px; }
+.tfeat { display: grid; gap: 9px; margin: 2px 0 0; padding: 0; list-style: none; }
+.tfeat li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
+.tfeat li svg { flex: none; color: var(--ok); margin-top: 1px; }
+.tbuy { justify-content: center; width: 100%; margin-top: 4px; }
+@media (max-width: 480px) { .tcard1 { padding: 16px 16px 18px; box-shadow: 3px 4px 0 var(--ink); } }
 
 .pay .ltitle { display: flex; gap: 10px; align-items: center; }
 .pay .ph, .pstate h2, .pstep h2, .qrbox h2 { font-family: Rubik, sans-serif; font-weight: 800; }

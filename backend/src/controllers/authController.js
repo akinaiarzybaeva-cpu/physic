@@ -19,14 +19,14 @@ export function authController({ db, config, notify }) {
     /** Ачык каттоо: дайыма role = 'user', status = 'pending' (базанын демейки маанилери; башка талаалар схемада жок, zod аларды алып салат).
         Токен берилбейт — админ кабыл алмайынча колдонуучу кире албайт. */
     async register(req, res) {
-      const { first_name, last_name, email, phone, password, tariff } = req.body;
+      const { first_name, last_name, email, phone, password } = req.body;
       if (await users.findByEmail(db, email)) fail(409, 'email_taken');
       const passwordHash = await hashPassword(password, config.bcryptRounds);
       const s = await getPaymentSettings(db);
       const { user, payment } = await db.tx(async (q) => {
         const u = await users.create(q, { email, phone, first_name, last_name, passwordHash })
           .catch((e) => (e.code === '23505' ? fail(409, 'email_taken') : Promise.reject(e)));
-        return { user: u, payment: await createPayment(q, s, u.id, tariff) };
+        return { user: u, payment: await createPayment(q, s, u.id) };
       });
       notify?.newRequest(user); // күтүлбөйт: Telegram иштебесе да каттоо бүтөт
       // Кадимки сессия жок; төлөм баракчасы үчүн гана токен (scope: 'pay')

@@ -16,7 +16,7 @@ import { LABS, SIMS } from '../data/labs.js';
 import { MEDALS } from '../core/goals.js';
 import { when } from './me.js';
 import { payBadge } from './payment.js';
-import { money, tariffName } from '../core/tariffs.js';
+import { money, tariffCard, tariffName } from '../core/tariffs.js';
 import * as payApi from '../services/paymentService.js';
 
 export const STATUS = () => ({
@@ -105,7 +105,7 @@ ${u.access ? `<section class="sec"><h2>${t('Мугалимдин тапшырм�
         if (!p) return;
         const box = ref('pay');
         box.hidden = false;
-        box.innerHTML = `<h2>${t('Төлөм')}</h2><p>${payBadge(p.status)} · ${t('Тариф')}: <b>${tariffName(p.tariff)}</b> · ${t('Сумма')}: <b>${money(p.amount, p.currency)}</b></p>${p.status === 'rejected' && p.reason ? `<p class="sub">${t('Себеби')}: ${esc(p.reason)}</p>` : ''}${p.status !== 'confirmed' ? `<a class="btn y" href="#payment">${t('Төлөм баракчасы')}</a>` : ''}`;
+        box.innerHTML = `<h2>${t('Төлөм')}</h2><p>${payBadge(p.status)} · ${t('Тариф')}: <b>${tariffName(p.tariff)}</b> · ${t('Сумма')}: <b>${money(p.amount, p.currency)}</b></p>${p.status === 'rejected' && p.reason ? `<p class="sub">${t('Себеби')}: ${esc(p.reason)}</p>` : ''}${p.status === 'confirmed' ? tariffCard({ price: p.amount, currency: p.currency }, { state: 'active' }) : `<a class="btn y" href="#payment">${t('Төлөм баракчасы')}</a>`}`;
       }).catch(() => {});
     }
     try { await account.flush(); ref('res').innerHTML = resultsHtml(await progressApi.myResults()); } catch (e) { ref('res').innerHTML = `<p class="sub">${AppError.from(e).message}</p>`; }

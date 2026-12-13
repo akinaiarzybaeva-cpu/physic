@@ -129,7 +129,7 @@ export function mountAdmin(root) {
     box.innerHTML = `<div class="aiset"><div><img class="qrprev" src="${esc(shown)}" alt="QR">${qr ? '' : `<p class="sub small">${t('Демейки QR (сайттын ичинде). Жаңысын жүктөсөңүз, ошол көрсөтүлөт.')}</p>`}</div>
 <div><label class="btn">${icon('Upload', 18)} ${qr ? t('QR сүрөтүн алмаштыруу') : t('QR сүрөтүн жүктөө')}<input type="file" accept="image/png,image/jpeg,image/webp" data-ref="qrfile" hidden></label>${qr ? ` <button class="chip bad" data-ref="qrdel">${t('Өчүрүү')}</button>` : ''}<p class="sub small">${t('PNG, JPEG же WebP, 3 МБ чейин.')}</p></div></div>
 <form data-ref="psform"><div class="aiset"><label>WhatsApp <input class="txt" name="whatsapp" inputmode="tel" maxlength="20" placeholder="996700123456" value="${esc(s.whatsapp)}"></label><label>${t('Валюта')} <input class="txt" name="currency" maxlength="10" style="width:80px" value="${esc(s.currency)}"></label></div>
-<div class="aiset">${['standard', 'pro'].map((id) => `<label><input type="checkbox" name="on_${id}"${s.tariffs[id].enabled ? ' checked' : ''}> <b>${tariffName(id)}</b></label><label>${t('Баасы')} <input type="number" name="price_${id}" min="0" max="10000000" value="${s.tariffs[id].price}"></label>`).join('')}</div>
+<div class="aiset"><label><b>${tariffName()}</b> — ${t('Баасы')} <input type="number" name="price_standard" min="0" max="10000000" value="${s.tariffs.standard.price}"></label></div>
 <label class="fld" style="display:block"><span>${t('Төлөм тууралуу билдирүү (QR терезесинде көрүнөт)')}</span><textarea name="message" maxlength="1000">${esc(s.message)}</textarea></label>
 <div class="fb" role="status"></div><button class="btn">${t('Сактоо')}</button></form>`;
     const f = ref('psform');
@@ -143,7 +143,7 @@ export function mountAdmin(root) {
       try {
         await adminApi.savePaySettings({
           whatsapp: f.whatsapp.value, currency: f.currency.value.trim() || 'сом', message: f.message.value,
-          tariffs: { standard: { enabled: f.on_standard.checked, price: num(f.price_standard.value) }, pro: { enabled: f.on_pro.checked, price: num(f.price_pro.value) } },
+          tariffs: { standard: { price: num(f.price_standard.value) } },
         });
         say(true, t('Сакталды.'));
         loadPayments();
@@ -201,8 +201,8 @@ ${st.byMode.length ? `<p class="sub">${st.byMode.map((m) => `${MODE[m.mode] ?? e
   function table(list) {
     const full = tab === 'approved';
     // data-l: телефондо таблица карточкаларга айланганда талаанын аталышы (components.css, .ucards)
-    const L = { phone: esc(t('Телефон')), role: esc(t('Ролу')), status: esc(t('Абалы')), date: esc(t('Катталган күнү')) };
-    return `<div class="scroll"><table class="tab ucards"><thead><tr><th>${t('Аты-жөнү')}</th><th>Email</th><th>${t('Телефон')}</th>${full ? `<th>${t('Ролу')}</th><th>${t('Абалы')}</th>` : ''}<th>${t('Катталган күнү')}</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td class="uname">${u.role === 'user' && u.status === 'approved' ? `<button class="lnk" data-open="${u.id}">${fullName(u)}</button>` : fullName(u)}</td><td>${esc(u.email)}</td><td data-l="${L.phone}">${u.phone ? `<a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>` : '—'}</td>${full ? `<td data-l="${L.role}">${ROLES()[u.role] ?? esc(u.role)}</td><td data-l="${L.status}">${u.role === 'user' ? badge(u.status) : '—'}</td>` : ''}<td data-l="${L.date}">${when(u.created_at)}</td><td class="acts">${actions(u)}</td></tr>`).join('')}</tbody></table></div>`;
+    const L = { phone: esc(t('Телефон')), role: esc(t('Ролу')), status: esc(t('Абалы')), date: esc(t('Катталган күнү')), pay: esc(t('Тариф / төлөм')) };
+    return `<div class="scroll"><table class="tab ucards"><thead><tr><th>${t('Аты-жөнү')}</th><th>Email</th><th>${t('Телефон')}</th><th>${t('Тариф / төлөм')}</th>${full ? `<th>${t('Ролу')}</th><th>${t('Абалы')}</th>` : ''}<th>${t('Катталган күнү')}</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td class="uname">${u.role === 'user' && u.status === 'approved' ? `<button class="lnk" data-open="${u.id}">${fullName(u)}</button>` : fullName(u)}</td><td>${esc(u.email)}</td><td data-l="${L.phone}">${u.phone ? `<a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>` : '—'}</td><td data-l="${L.pay}">${u.tariff ? `<b>${tariffName(u.tariff)}</b> ${payBadge(u.payment_status)}` : '—'}</td>${full ? `<td data-l="${L.role}">${ROLES()[u.role] ?? esc(u.role)}</td><td data-l="${L.status}">${u.role === 'user' ? badge(u.status) : '—'}</td>` : ''}<td data-l="${L.date}">${when(u.created_at)}</td><td class="acts">${actions(u)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
   /** Колдонуучунун абалына жараша мүмкүн болгон аракеттер. Админдин өзү жана башка админдер өзгөрбөйт (сервер да текшерет). */

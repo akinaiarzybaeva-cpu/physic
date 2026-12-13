@@ -590,16 +590,22 @@ test('админдин кирүүсү: окуучу жана мугалим ту
   const red = await fetch(`${s.base}/admin/login`, { redirect: 'manual' });
   assert.deepEqual([red.status, red.headers.get('location')], [302, '/#admin/login']);
 });
-test('төлөм: каттоо → QR → WhatsApp → админ тастыктайт → кирет, тарифке жараша AI Pro', async () => {
+test('төлөм: STANDARD 500 сом, каттоо → QR → WhatsApp → админ тастыктайт → кирет', async () => {
   const admin = await s.user({ role: 'admin' });
   const pay = (method, path, payToken, body) => s.call(method, `/api/payment${path}`, { body, headers: payToken ? { 'X-Payment-Token': payToken } : {} });
   // админдин жөндөөлөрү: студент өзгөртө албайт, WhatsApp номери текшерилет, тарифтин баасы
   const st0 = await s.user();
+  // демейки: бир гана STANDARD, 500 сом, WhatsApp — QR'дагы номер
+  const def = (await pay('GET', '/settings')).body;
+  assert.deepEqual([def.tariffs, def.currency, def.whatsapp], [[{ id: 'standard', price: 500 }], 'сом', '996500140478']);
   assert.equal((await s.call('PATCH', '/api/admin/payment-settings', { token: st0.token, body: { whatsapp: '996700000000' } })).status, 403);
   assert.equal((await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { whatsapp: '12' } })).body.error, 'bad_phone');
   assert.equal((await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { qr: 'x' } })).status, 400);
-  const set = await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { whatsapp: '+996 (700) 12-34-56', message: 'Mbank аркылуу төлөңүз', tariffs: { standard: { price: 500 }, pro: { price: 900 } } } });
-  assert.deepEqual([set.body.settings.whatsapp, set.body.settings.tariffs.pro.price, set.body.settings.tariffs.standard.enabled], ['996700123456', 900, true]);
+  const set = await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { whatsapp: '+996 (700) 12-34-56', message: 'Mbank аркылуу төлөңүз', tariffs: { standard: { price: 600 } } } });
+  assert.deepEqual([set.body.settings.whatsapp, set.body.settings.tariffs], ['996700123456', { standard: { price: 600 } }]);
+  // Pro тариф жок
+  assert.equal((await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { tariffs: { pro: { price: 900 } } } })).status, 400);
+  await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { tariffs: { standard: { price: 500 } } } });
   // QR: сүрөт гана, эскиси алмашат
   const bad = new FormData();
   bad.set('file', new Blob(['<svg/>'], { type: 'image/svg+xml' }), 'qr.svg');
@@ -610,16 +616,18 @@ test('төлөм: каттоо → QR → WhatsApp → админ тастыкт
   assert.notEqual(q1, q2);
   assert.equal((await s.db.query("select count(*)::int as n from files where kind = 'payment_qr'")).rows[0].n, 1);
   const cfg = (await pay('GET', '/settings')).body;
-  assert.deepEqual([cfg.whatsapp, cfg.qr, cfg.tariffs.map((x) => `${x.id}:${x.price}:${x.ai_plan}`).join()], ['996700123456', `payment/qr?v=${q2}`, 'standard:500:free,pro:900:pro']);
+  assert.deepEqual([cfg.whatsapp, cfg.qr, cfg.tariffs.map((x) => `${x.id}:${x.price}`).join()], ['996700123456', `payment/qr?v=${q2}`, 'standard:500']);
   const img = await s.call('GET', `/api/${cfg.qr}`);
   assert.equal(img.headers.get('content-type'), 'image/png');
 
-  // каттоо: кадимки токен жок, төлөм токени бар; тариф тандалат
+  // каттоо: кадимки токен жок, төлөм токени бар; тариф дайыма STANDARD (Pro'ну сураса — 400)
   const email = `pay-${Date.now()}@example.com`;
-  const reg = await s.call('POST', '/api/auth/register', { body: { first_name: 'Төлөөчү', last_name: 'Окуучу', email, phone: '+996700555666', password: 'pay-pass-12', tariff: 'pro' } });
+  const regBody = { first_name: 'Төлөөчү', last_name: 'Окуучу', email, phone: '+996700555666', password: 'pay-pass-12' };
+  assert.equal((await s.call('POST', '/api/auth/register', { body: { ...regBody, tariff: 'pro' } })).status, 400);
+  const reg = await s.call('POST', '/api/auth/register', { body: regBody });
   assert.equal(reg.status, 201);
   assert.equal(reg.body.token, undefined);
-  assert.deepEqual([reg.body.payment.tariff, reg.body.payment.amount, reg.body.payment.status], ['pro', 900, 'awaiting']);
+  assert.deepEqual([reg.body.payment.tariff, reg.body.payment.amount, reg.body.payment.status], ['standard', 500, 'awaiting']);
   const pt = reg.body.payment_token;
   // төлөм токени сессия эмес: башка API'ге кирбейт
   assert.equal((await s.call('GET', '/api/auth/me', { token: pt })).status, 401);
@@ -628,9 +636,8 @@ test('төлөм: каттоо → QR → WhatsApp → админ тастыкт
   assert.equal((await pay('GET', '/me', 'x'.repeat(40))).body.error, 'session_expired');
   const me = (await pay('GET', '/me', pt)).body;
   assert.deepEqual([me.user.email, me.user.status, me.payment.status], [email, 'pending', 'awaiting']);
-  // тарифти алмаштыруу: сумма жаңы баага
-  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'gold' })).status, 400);
-  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'standard' })).body.payment.amount, 500);
+  // тарифти алмаштыруучу маршрут жок
+  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'standard' })).status, 404);
   // кирүү: уруксат жок, бирок төлөм токени кайтат
   const login = await s.call('POST', '/api/auth/login', { body: { email, password: 'pay-pass-12' } });
   assert.deepEqual([login.status, login.body.error, typeof login.body.payment_token, login.body.token], [403, 'account_pending', 'string', undefined]);
@@ -645,20 +652,25 @@ test('төлөм: каттоо → QR → WhatsApp → админ тастыкт
   const mine = list.payments.find((x) => x.id === row.id);
   assert.deepEqual([mine.email, mine.tariff, mine.amount, mine.status, !!mine.created_at, list.currency], [email, 'standard', 500, 'receipt_sent', true, 'сом']);
   assert.equal((await s.call('PATCH', `/api/admin/payments/${row.id}`, { token: admin.token, body: { status: 'reviewing' } })).body.payment.status, 'reviewing');
-  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'pro' })).body.error, 'payment_locked');
+  assert.equal((await pay('POST', '/me/receipt-sent', pt)).body.error, 'payment_locked');
   assert.equal((await s.call('PATCH', `/api/admin/payments/${row.id}`, { token: admin.token, body: { status: 'rejected', reason: 'Чек табылган жок' } })).body.payment.status, 'rejected');
   const rej = (await pay('GET', '/me', pt)).body.payment;
   assert.deepEqual([rej.status, rej.reason], ['rejected', 'Чек табылган жок']);
   assert.equal((await s.call('POST', '/api/auth/login', { body: { email, password: 'pay-pass-12' } })).body.error, 'account_pending');
-  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'pro' })).body.payment.status, 'awaiting');
-  assert.equal((await pay('POST', '/me/receipt-sent', pt)).body.payment.amount, 900);
-  // тастыктоо: аккаунт ачылат, Pro тариф → AI Pro
+  // админ бааны өзгөртсө, чекти кайра жөнөткөндө сумма жаңырат
+  await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { tariffs: { standard: { price: 550 } } } });
+  assert.equal((await pay('POST', '/me/receipt-sent', pt)).body.payment.amount, 550);
+  await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { tariffs: { standard: { price: 500 } } } });
+  // админдин «Колдонуучулар» тизмесинде тарифи жана төлөмдүн абалы
+  const inList = (await s.call('GET', '/api/admin/users', { token: admin.token })).body.users.find((x) => x.id === row.id);
+  assert.deepEqual([inList.tariff, inList.payment_status], ['standard', 'receipt_sent']);
+  // тастыктоо: аккаунт ачылат, STANDARD активдүү; AI планы өзгөрбөйт (Free)
   const ok = await s.call('PATCH', `/api/admin/payments/${row.id}`, { token: admin.token, body: { status: 'confirmed' } });
-  assert.deepEqual([ok.body.payment.status, ok.body.user.status, ok.body.user.ai_plan], ['confirmed', 'approved', 'pro']);
+  assert.deepEqual([ok.body.payment.status, ok.body.payment.tariff, ok.body.user.status, ok.body.user.ai_plan], ['confirmed', 'standard', 'approved', 'free']);
   const in2 = await s.call('POST', '/api/auth/login', { body: { email, password: 'pay-pass-12' } });
   assert.equal(in2.status, 200);
   assert.equal((await s.call('GET', '/api/lessons/2', { token: in2.body.token })).status, 200);
-  assert.equal((await s.call('GET', '/api/ai', { token: in2.body.token })).body.plan, 'pro');
+  assert.equal((await s.call('GET', '/api/ai', { token: in2.body.token })).body.plan, 'free');
   assert.equal((await s.call('GET', '/api/payment/me', { token: in2.body.token })).body.payment.status, 'confirmed');
   assert.equal((await pay('POST', '/me/receipt-sent', pt)).body.error, 'payment_locked');
   const logs = (await s.call('GET', '/api/admin/logs', { token: admin.token })).body.logs.map((l) => l.action);

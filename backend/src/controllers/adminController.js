@@ -5,7 +5,7 @@ import * as users from '../models/userModel.js';
 import { hashPassword, tempPassword } from '../utils/password.js';
 import { fail } from '../utils/httpError.js';
 import { getAiSettings, saveAiSettings } from '../services/aiSettings.js';
-import { AI_PLAN, findPayment, getPaymentSettings, savePaymentSettings } from '../services/paymentService.js';
+import { findPayment, getPaymentSettings, savePaymentSettings } from '../services/paymentService.js';
 import { saveFile, sniffImage } from '../services/fileService.js';
 
 export function adminController({ db, config, notify, ai }) {
@@ -30,8 +30,11 @@ export function adminController({ db, config, notify, ai }) {
         from users`);
       res.json(r.rows[0]);
     },
+    /** Колдонуучулар + алардын тарифи жана төлөмүнүн абалы (төлөмү жок болсо null). */
     async users(req, res) {
-      res.json({ users: await users.list(db) });
+      const [list, pays] = await Promise.all([users.list(db), db.query('select user_id, tariff, status from payments')]);
+      const byId = new Map(pays.rows.map((p) => [p.user_id, p]));
+      res.json({ users: list.map((u) => ({ ...u, tariff: byId.get(u.id)?.tariff ?? null, payment_status: byId.get(u.id)?.status ?? null })) });
     },
     async logs(req, res) {
       const r = await db.query(`select l.id, l.action, l.created_at, l.admin_id, l.target_user_id,
@@ -105,7 +108,8 @@ export function adminController({ db, config, notify, ai }) {
       const s = await getPaymentSettings(db);
       res.json({ payments: r.rows, currency: s.currency });
     },
-    /** Админ төлөмдү текшерет: reviewing → confirmed (аккаунт ачылат, тарифке жараша AI планы) же rejected (себеби окуучуга көрүнөт). */
+    /** Админ төлөмдү текшерет: reviewing → confirmed (аккаунт ачылат, STANDARD тарифи активдүү) же rejected (себеби окуучуга көрүнөт).
+        AI мугалимдин планы (ai_plan) өзгөрбөйт: аны админ «Колдонуучулар» бөлүмүнөн өзүнчө берет. */
     async setPayment(req, res) {
       const u = await target(req);
       const { status, reason } = req.body;
@@ -115,7 +119,7 @@ export function adminController({ db, config, notify, ai }) {
         await q.query(`update payments set status = $2, reason = $3, reviewed_by = $4, reviewed_at = now(), updated_at = now() where user_id = $1`,
           [u.id, status, status === 'rejected' ? reason : '', req.user.id]);
         if (status === 'confirmed') {
-          await q.query("update users set access_status = 'approved', ai_plan = $2, updated_at = now() where id = $1", [u.id, AI_PLAN[p.tariff]]);
+          await q.query("update users set access_status = 'approved', approved_at = coalesce(approved_at, now()), updated_at = now() where id = $1", [u.id]);
         }
         await log(q, req, `payment:${status}`);
       });

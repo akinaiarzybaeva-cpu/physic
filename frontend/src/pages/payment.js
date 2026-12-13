@@ -6,7 +6,7 @@ import { icon } from '../core/icons.js';
 import { AppError } from '../core/api.js';
 import { esc } from '../core/ui.js';
 import { getUser, restore } from '../core/account.js';
-import { money, tariffCards, tariffName } from '../core/tariffs.js';
+import { money, tariffCard, tariffName } from '../core/tariffs.js';
 import * as payApi from '../services/paymentService.js';
 import '../styles/payment.css';
 
@@ -74,7 +74,8 @@ export function mountPayment(root) {
     const who = `<p class="sub">${esc(`${u.first_name} ${u.last_name}`.trim())} · ${esc(u.email)} · ${t('Тариф')}: <b>${tariffName(p.tariff)}</b> · ${t('Сумма')}: <b>${money(p.amount, p.currency)}</b></p>`;
 
     if (p.status === 'confirmed') {
-      box.innerHTML = `${head}${stepper}<div class="pstate ok">${icon('CircleCheck', 28)}<div><h2>${t('Төлөм тастыкталды!')}</h2><p>${t('Аккаунтуңуз ачылды. Тандалган тарифтин мүмкүнчүлүктөрү иштейт.')}</p></div></div>${who}
+      box.innerHTML = `${head}${stepper}<div class="pstate ok">${icon('CircleCheck', 28)}<div><h2>${t('Төлөм тастыкталды!')}</h2><p>${t('Аккаунтуңуз ачылды. STANDARD тарифи активдүү.')}</p></div></div>${who}
+${tariffCard({ price: p.amount, currency: p.currency }, { state: 'active' })}
 ${getUser() ? `<a class="btn y" href="#account">${t('Кабинет')}</a>` : `<a class="btn y" href="#login">${t('Сайтка кирүү')}</a>`}`;
       return;
     }
@@ -88,9 +89,9 @@ ${getUser() ? `<a class="btn y" href="#account">${t('Кабинет')}</a>` : `<
 ${p.status === 'rejected' ? `<div class="pstate bad">${icon('CircleAlert', 28)}<div><h2>${t('Төлөм четке кагылды')}</h2><p>${p.reason ? `${t('Себеби')}: ${esc(p.reason)}` : t('Себеби көрсөтүлгөн жок.')}</p><p>${t('Төлөмдү кайра жүргүзүп, чекти дагы бир жолу жөнөтүңүз же администратор менен байланышыңыз.')}</p></div></div>` : ''}
 ${sent ? `<div class="pstate">${icon('Timer', 28)}<div><h2>${t('Чек жөнөтүлдү')}</h2><p>${t('Администратор чекти текшергенден кийин аккаунтуңуз ачылат. Чекти жөнөтө элек болсоңуз, WhatsApp баскычын кайра басыңыз.')}</p></div></div>` : ''}
 ${who}
-<h2 class="ph">${t('Тариф')}</h2><form data-ref="tariff">${tariffCards(s.tariffs, s.currency, p.tariff)}</form><div class="fb" role="alert" data-ref="fb"></div>
-<div class="pstep"><span class="pnum">1</span><div><h2>${t('Төлөм жүргүзүү')}</h2><p class="sub">${t('QR кодду банк тиркемеси менен сканерлеп төлөңүз.')}</p>
-<button class="btn y big" data-ref="pay">${icon('QrCode', 22)} ${t('Төлөм жүргүзүү')}</button></div></div>
+<div class="fb" role="alert" data-ref="fb"></div>
+<div class="pstep"><span class="pnum">1</span><div><h2>${t('Төлөм жүргүзүү')}</h2><p class="sub">${t('«Сатып алуу» баскычын басып, QR кодду банк тиркемеси менен сканерлеп төлөңүз.')}</p>
+${tariffCard({ price: p.amount, currency: p.currency }, { button: { label: t('Сатып алуу'), ref: 'pay' } })}</div></div>
 <div class="pstep${showWa ? '' : ' off'}"><span class="pnum">2</span><div><h2>${t('WhatsApp аркылуу чек жөнөтүү')}</h2><p class="sub">${showWa ? t('WhatsApp ачылат, даяр билдирүү жазылып турат. Чектин сүрөтүн же скриншотун тиркеп жөнөтүңүз.') : t('Адегенде төлөм жүргүзүңүз — бул баскыч ошондо чыгат.')}</p>
 ${showWa ? (s.whatsapp ? `<a class="btn wa big" data-ref="wa" href="${esc(waLink(s.whatsapp, { ...d, currency: s.currency }))}" target="_blank" rel="noopener noreferrer">${icon('MessageCircle', 22)} ${t('WhatsApp аркылуу чек жөнөтүү')}</a>` : `<p class="fb show b">${t('Администратор WhatsApp номерин азырынча койгон эмес.')}</p>`) : ''}</div></div>
 <dialog class="qrdlg" data-ref="dlg" aria-label="${t('Төлөм жүргүзүү')}"></dialog>`;
@@ -102,10 +103,6 @@ ${showWa ? (s.whatsapp ? `<a class="btn wa big" data-ref="wa" href="${esc(waLink
     const ref = (n) => box.querySelector(`[data-ref="${n}"]`);
     const { settings: s } = d;
     const fb = ref('fb');
-    ref('tariff').onchange = async (e) => {
-      fb.className = 'fb';
-      try { d = await payApi.setTariff(e.target.value); paint(); } catch (x) { fb.className = 'fb show b'; fb.textContent = AppError.from(x).message; paint(); }
-    };
     ref('pay').onclick = () => {
       const dlg = ref('dlg');
       const p = d.payment;
