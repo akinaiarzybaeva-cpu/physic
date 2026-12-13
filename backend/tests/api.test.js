@@ -464,12 +464,19 @@ test('ADMIN_EMAIL/ADMIN_PASSWORD: админ бир жолу түзүлөт, д�
   assert.equal(await ensureAdmin(s.db, cfg, log), 'exists');
   assert.equal((await login('admin-login', 'boss@fizoyun.kg', cfg.adminPassword)).body.error, 'bad_login');
   assert.equal((await login('admin-login', 'boss@fizoyun.kg', 'Jany-parol-2027')).status, 200);
-  // бирөө админдин email'и менен алдын ала катталса — админ болбойт
-  const squat = await s.call('POST', '/api/auth/register', { body: { first_name: 'Бөтөн', last_name: 'Адам', email: 'early@fizoyun.kg', phone: '+996700999888', password: 'squat-pass-1' } });
-  assert.equal(squat.status, 201);
-  assert.equal(await ensureAdmin(s.db, { ...cfg, adminEmail: 'early@fizoyun.kg' }, log), 'conflict');
-  assert.equal((await s.db.query("select role from users where email = 'early@fizoyun.kg'")).rows[0].role, 'user');
-  assert.ok(errs.some((m) => /make-admin/.test(m)));
+  // ADMIN_EMAIL менен мурда катталган (өтүнүчү күтүп турган) аккаунт админ болот, бирок паролу ADMIN_PASSWORD'го алмашат:
+  // email'ди алдын ала каттатып алган адам өз паролу менен кире албайт, дубликат түзүлбөйт
+  const early = await s.call('POST', '/api/auth/register', { body: { first_name: 'Эрте', last_name: 'Катталган', email: 'early@fizoyun.kg', phone: '+996700999888', password: 'early-pass-1' } });
+  assert.equal(early.status, 201);
+  const oldToken = (await import('../src/utils/jwt.js')).signToken((await s.db.query("select * from users where email = 'early@fizoyun.kg'")).rows[0], s.config);
+  assert.equal(await ensureAdmin(s.db, { ...cfg, adminEmail: 'early@fizoyun.kg' }, log), 'promoted');
+  const er = (await s.db.query("select role, access_status from users where email = 'early@fizoyun.kg'")).rows;
+  assert.deepEqual([er.length, er[0].role, er[0].access_status], [1, 'admin', 'approved']);
+  assert.equal((await login('admin-login', 'early@fizoyun.kg', 'early-pass-1')).body.error, 'bad_login');
+  assert.equal((await login('admin-login', 'early@fizoyun.kg', cfg.adminPassword)).status, 200);
+  assert.equal((await s.call('GET', '/api/auth/me', { token: oldToken })).status, 401);
+  assert.equal(await ensureAdmin(s.db, { ...cfg, adminEmail: 'early@fizoyun.kg' }, log), 'exists');
+  assert.deepEqual(errs.filter((m) => !/ADMIN_PASSWORD|ADMIN_EMAIL жана/.test(m)), []);
 });
 
 test('админдин кирүүсү: окуучу жана мугалим туура пароль менен да токен албайт', async () => {
