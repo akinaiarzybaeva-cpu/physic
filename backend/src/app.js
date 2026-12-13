@@ -37,6 +37,8 @@ export function createApp({ db, config, ai, notify = createNotifier(config) }) {
   app.use('/api', apiRoutes(ctx));
   app.use('/api', notFound);
   const web = config.frontendDist && frontendStatic({ dist: config.frontendDist, auth });
+  // /admin жана /admin/login даректери сайттын ички бетине өтөт (сайт # менен иштейт)
+  app.get(['/admin', '/admin/login'], (req, res) => res.redirect(302, req.path === '/admin' ? '/#admin' : '/#admin/login'));
   if (web) app.use(web);
   app.use(notFound);
   app.use(errorHandler);

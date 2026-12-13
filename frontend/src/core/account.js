@@ -103,6 +103,9 @@ export async function signUp(fields) {
 export async function signIn({ email, password, remember }) {
   await enter(await auth.login({ email, password, remember }));
 }
+export async function signInAdmin({ email, password, remember }) {
+  await enter(await auth.adminLogin({ email, password, remember }));
+}
 export async function changePassword(current, next) {
   await auth.changePassword(current, next);
 }

@@ -8,6 +8,12 @@ export async function login({ email, password, remember = true }) {
   setToken(r.token, remember);
   return r.user;
 }
+/** Админдин өзүнчө кирүүсү: сервер админ эмес адамга токен бербейт (not_admin). */
+export async function adminLogin({ email, password, remember = true }) {
+  const r = await api('POST', 'auth/admin-login', { email, password, remember });
+  setToken(r.token, remember);
+  return r.user;
+}
 export async function logout() {
   await api('POST', 'auth/logout').catch(() => {}); // cookie өчөт; сервер жок болсо да браузерден чыгабыз
   setToken(null);

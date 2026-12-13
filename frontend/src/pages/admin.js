@@ -31,7 +31,10 @@ export function mountAdmin(root) {
 <button class="chip" role="tab" data-tab="rejected">${t('Четке кагылгандар')}<b data-count="rejected">0</b></button></div>
 <div class="cfind"><input type="search" data-ref="q" aria-label="${t('Издөө')}" placeholder="${t('Аты, email же телефон боюнча издөө')}"></div>
 <div class="fb" data-ref="fb" role="status"></div><div data-ref="users" role="tabpanel"><p class="sub">${t('Жүктөлүүдө…')}</p></div><div data-ref="one"></div></section>
-<section class="sec"><h2>${t('Аракеттердин журналы')}</h2><div data-ref="log"></div></section>`;
+<section class="sec"><h2>${t('Аракеттердин журналы')}</h2><div data-ref="log"></div></section>
+<section class="sec"><h2>${t('Менин аккаунтум')}</h2><p class="sub">${esc(account.getUser()?.email ?? '')}</p>
+<form class="frm" data-ref="pass"><label class="fld"><span>${t('Учурдагы пароль')}</span><input name="current" type="password" maxlength="200" autocomplete="current-password" required></label><label class="fld"><span>${t('Жаңы пароль (кеминде 8 белги)')}</span><input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label><div class="fb" role="alert"></div><button class="btn">${t('Паролду алмаштыруу')}</button></form>
+<button class="chip" data-ref="out">${icon('LogOut', 18)} ${t('Чыгуу')}</button><div class="fb" data-ref="outfb" role="alert"></div></section>`;
   const ref = (n) => root.querySelector(`[data-ref="${n}"]`);
   let users = [];
   let tab = 'pending';
@@ -87,6 +90,24 @@ export function mountAdmin(root) {
     tab = b.dataset.tab;
     ref('one').innerHTML = '';
     paintUsers();
+  };
+
+  // Админдин өз паролу: сервер учурдагы паролду текшерет, башка түзмөктөрдөгү сессиялар жабылат
+  ref('pass').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = ref('pass');
+    const box = f.querySelector('.fb');
+    const btn = f.querySelector('button');
+    const d = Object.fromEntries(new FormData(f));
+    const show = (ok, text) => { box.className = `fb show ${ok ? 'g' : 'b'}`; box.textContent = text; };
+    if (!d.current || !d.password) return show(false, new AppError('required').message);
+    if (d.password.length < 8) return show(false, new AppError('short_password').message);
+    btn.disabled = true;
+    try { await account.changePassword(d.current, d.password); f.reset(); show(true, t('Пароль сакталды.')); } catch (x) { show(false, AppError.from(x).message); }
+    btn.disabled = false;
+  };
+  ref('out').onclick = async () => {
+    try { await account.signOut(); } catch (x) { const b = ref('outfb'); b.className = 'fb show b'; b.textContent = AppError.from(x).message; }
   };
 
   root.addEventListener('click', async (e) => {

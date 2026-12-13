@@ -76,7 +76,13 @@ npm run dev             # http://localhost:5173
 
 ### 4. Биринчи администратор
 
-Сайтта катталып, анан:
+**А. Environment Variables аркылуу (сунушталат).** `backend/.env` же Render → Environment: `ADMIN_EMAIL` жана `ADMIN_PASSWORD`
+(кеминде 12 белги, тамга жана сан; `ChangeThisPassword123!` сыяктуу мисал кабыл алынбайт). Сервер ишке киргенде админди **бир жолу**
+түзөт: кайра иштетсе дубликат пайда болбойт, админ паролун панелде алмаштырса, ал эскисине кайтпайт. Email кадимки колдонуучуга
+таандык болсо, коопсуздук үчүн админ кылынбайт (логго себеби жазылат). Кирүү: **/admin/login** (сайттын ичинде `#admin/login`) —
+бул бет админ эмес адамга токен бербейт (`not_admin`).
+
+**Б. Сайтта катталып, анан:**
 
 ```bash
 cd backend
@@ -110,6 +116,7 @@ Backend `frontend/dist` бар болсо, сайтты өзү берет жан
 | `NODE_ENV` | хостингде | `production` — коопсуз cookie, JWT_SECRET текшерүү |
 | `DATABASE_SSL` | жок | алыскы база үчүн SSL өзү күйөт; `true` / `false` менен өзгөрт |
 | `ANTHROPIC_API_KEY` | жок | AI жардамчы үчүн ([console.anthropic.com](https://console.anthropic.com) → API Keys). Жок болсо AI «туташкан эмес» деп ачык айтат |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | жок | биринчи админ (жогоруда «Биринчи администратор»). Чыныгы паролду GitHub'га жазба |
 | `AI_DAILY_LIMIT` | жок | бир окуучуга күнүнө AI суроолор, демейки 30 |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` | жок | Telegram билдирүүлөрү: жаңы өтүнүч админге келет. Бот: @BotFather → /newbot. Chat id: ботко жазып, `https://api.telegram.org/bot<TOKEN>/getUpdates` ачып, `message.chat.id` ал. Колдонуучуга жыйынтык `users.telegram_chat_id` толтурулса гана жөнөтүлөт. Жок болсо билдирүү жөнөтүлбөйт, калганы иштей берет |
 | `FRONTEND_DIST`, `RUN_MIGRATIONS`, `TRUST_PROXY`, `BCRYPT_ROUNDS` | жок | өзгөчө учурлар үчүн (`backend/src/config/env.js`) |
@@ -127,6 +134,7 @@ Backend `frontend/dist` бар болсо, сайтты өзү берет жан
 |---|---|---|
 | `POST /api/auth/register` | баары | `{ first_name, last_name, email, phone, password }` → 201 `{ status: "pending", user }`, токен жок (дайыма user/pending) |
 | `POST /api/auth/login` | баары | кирүү → `{ token, user }`; кабыл алына элек / четке кагылган / бөгөттөлгөн болсо 403 `account_pending` / `account_rejected` / `account_blocked` |
+| `POST /api/auth/admin-login` | баары | админдин кирүүсү; админ эмес болсо 403 `not_admin`, токен жок |
 | `POST /api/auth/logout` | баары | чыгуу (cookie өчөт) |
 | `GET /api/auth/me` | кирген | өзүм жөнүндө |
 | `PATCH /api/auth/password` | кирген | паролду алмаштыруу (учурдагы пароль менен); эски сессиялар жабылат |

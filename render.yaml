@@ -20,6 +20,10 @@ services:
         sync: false
       - key: JWT_SECRET       # Render кокус ачкыч түзөт
         generateValue: true
+      - key: ADMIN_EMAIL      # биринчи админ (милдеттүү эмес): сервер ишке киргенде бир жолу түзүлөт
+        sync: false
+      - key: ADMIN_PASSWORD   # кеминде 12 белги, тамга жана сан; GitHub'га жазылбайт
+        sync: false
       - key: ANTHROPIC_API_KEY  # милдеттүү эмес: AI жардамчы үчүн
         sync: false
       - key: AI_DAILY_LIMIT

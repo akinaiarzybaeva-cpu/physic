@@ -35,6 +35,17 @@ export function authController({ db, config, notify }) {
       await users.touchLogin(db, user.id);
       res.json(session(res, user, remember));
     },
+    /** Админдин өзүнчө кирүүсү (#admin/login): пароль туура болсо да, админ эмес адамга токен берилбейт. */
+    async adminLogin(req, res) {
+      const { email, password, remember = true } = req.body;
+      const user = await users.findByEmail(db, email);
+      const ok = await checkPassword(password, user?.password_hash ?? DUMMY_HASH);
+      if (!user || !ok) fail(401, 'bad_login');
+      if (user.role !== 'admin') fail(403, 'not_admin');
+      if (!canSignIn(user)) fail(403, statusError(user));
+      await users.touchLogin(db, user.id);
+      res.json(session(res, user, remember));
+    },
     logout(req, res) {
       res.clearCookie(COOKIE, { path: '/' });
       res.status(204).end();

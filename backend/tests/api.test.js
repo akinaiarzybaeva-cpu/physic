@@ -436,3 +436,51 @@ test('миграция 002: эски student/suspended маанилери user/b
   const { rows: [d] } = await s.db.query("insert into users (email, password_hash, first_name, last_name) values ('r@x.kg', 'h', 'a', 'b') returning role, access_status");
   assert.deepEqual([d.role, d.access_status], ['user', 'pending']);
 });
+
+test('ADMIN_EMAIL/ADMIN_PASSWORD: админ бир жолу түзүлөт, дубликат жок, пароль кайра жазылбайт, алсыз пароль жана бөтөн аккаунт кабыл алынбайт', async () => {
+  const { ensureAdmin } = await import('../src/services/adminSeed.js');
+  const errs = [];
+  const log = { log: () => {}, error: (m) => errs.push(m) };
+  const cfg = { adminEmail: ' Boss@FizOyun.kg ', adminPassword: 'Kuchtuu-parol-2026', bcryptRounds: 10 };
+  assert.equal(await ensureAdmin(s.db, {}, log), 'skipped');
+  assert.equal(await ensureAdmin(s.db, { ...cfg, adminPassword: 'ChangeThisPassword123!' }, log), 'invalid');
+  assert.equal(await ensureAdmin(s.db, { ...cfg, adminPassword: 'short1' }, log), 'invalid');
+  assert.equal(await ensureAdmin(s.db, { ...cfg, adminPassword: '' }, log), 'invalid');
+  assert.equal(await ensureAdmin(s.db, cfg, log), 'created');
+  assert.equal(await ensureAdmin(s.db, cfg, log), 'exists');
+  await Promise.all([ensureAdmin(s.db, cfg, log), ensureAdmin(s.db, cfg, log)]);
+  const rows = (await s.db.query("select role, access_status, password_hash from users where email = 'boss@fizoyun.kg'")).rows;
+  assert.equal(rows.length, 1);
+  assert.deepEqual([rows[0].role, rows[0].access_status], ['admin', 'approved']);
+  assert.match(rows[0].password_hash, /^\$2[aby]\$/);
+  assert.ok(!rows[0].password_hash.includes('Kuchtuu'));
+  // админ кирип, паролун алмаштырат; сервер кайра ишке киргенде эски пароль кайтып келбейт
+  const login = (path, email, password) => s.call('POST', `/api/auth/${path}`, { body: { email, password } });
+  const a = await login('admin-login', 'boss@fizoyun.kg', cfg.adminPassword);
+  assert.equal(a.status, 200);
+  assert.equal(a.body.user.role, 'admin');
+  assert.equal((await s.call('GET', '/api/admin/users', { token: a.body.token })).status, 200);
+  assert.equal((await s.call('PATCH', '/api/auth/password', { token: a.body.token, body: { current_password: cfg.adminPassword, password: 'Jany-parol-2027' } })).status, 200);
+  assert.equal(await ensureAdmin(s.db, cfg, log), 'exists');
+  assert.equal((await login('admin-login', 'boss@fizoyun.kg', cfg.adminPassword)).body.error, 'bad_login');
+  assert.equal((await login('admin-login', 'boss@fizoyun.kg', 'Jany-parol-2027')).status, 200);
+  // бирөө админдин email'и менен алдын ала катталса — админ болбойт
+  const squat = await s.call('POST', '/api/auth/register', { body: { first_name: 'Бөтөн', last_name: 'Адам', email: 'early@fizoyun.kg', phone: '+996700999888', password: 'squat-pass-1' } });
+  assert.equal(squat.status, 201);
+  assert.equal(await ensureAdmin(s.db, { ...cfg, adminEmail: 'early@fizoyun.kg' }, log), 'conflict');
+  assert.equal((await s.db.query("select role from users where email = 'early@fizoyun.kg'")).rows[0].role, 'user');
+  assert.ok(errs.some((m) => /make-admin/.test(m)));
+});
+
+test('админдин кирүүсү: окуучу жана мугалим туура пароль менен да токен албайт', async () => {
+  const st = await s.user();
+  const r = await s.call('POST', '/api/auth/admin-login', { body: { email: st.email, password: st.password } });
+  assert.deepEqual([r.status, r.body.error, r.body.token], [403, 'not_admin', undefined]);
+  const te = await s.user({ role: 'teacher' });
+  assert.equal((await s.call('POST', '/api/auth/admin-login', { body: { email: te.email, password: te.password } })).body.error, 'not_admin');
+  assert.equal((await s.call('POST', '/api/auth/admin-login', { body: { email: st.email, password: 'wrong-pass-1' } })).body.error, 'bad_login');
+  assert.equal((await s.call('POST', '/api/auth/admin-login', { body: { email: 'nobody@x.kg', password: 'wrong-pass-1' } })).body.error, 'bad_login');
+  // /admin жана /admin/login даректери сайттын ичиндеги бетке өтөт
+  const red = await fetch(`${s.base}/admin/login`, { redirect: 'manual' });
+  assert.deepEqual([red.status, red.headers.get('location')], [302, '/#admin/login']);
+});

@@ -67,13 +67,14 @@ function onSubmit(form, check, act) {
 const needEmail = (d) => (!d.email ? 'required' : !EMAIL.test(d.email) ? 'bad_email' : null);
 const needPassword = (d) => (!d.password ? 'required' : d.password.length < 8 ? 'short_password' : d.password !== d.password2 ? 'password_mismatch' : null);
 
-/** mode: login | register | forgot */
+/** mode: login | register | forgot | admin-login */
 export function mountAuth(root, mode) {
   const card = (title, body, foot = '') => `<section class="auth sec"><h1 class="ltitle">${title}</h1>${body}${foot ? `<p class="afoot">${foot}</p>` : ''}</section>`;
   const fb = '<div class="fb" role="alert" tabindex="-1"></div>';
 
   function paint() {
-    if (account.getUser()) { location.hash = '#account'; return; }
+    const cur = account.getUser();
+    if (cur) { location.hash = mode === 'admin-login' && cur.role === 'admin' ? '#admin' : '#account'; return; }
 
     if (mode === 'login') {
       // Сервер сессияны жапкан болсо (мис. админ бөгөттөдү), себебин бир жолу көрсөтөбүз
@@ -111,6 +112,15 @@ ${password('password', t('Пароль (кеминде 8 белги)'), 'new-pas
 <p class="sub">${t('Администратор кабыл алгандан кийин ушул email жана пароль менен кире аласыз. Ага чейин 1-сабак ачык.')}</p><div class="row"><a class="btn y" href="#lesson/1">${t('1-сабакты ачуу')} →</a> <a class="hl" href="#login">${t('Кирүү')}</a></div></div>`;
         root.querySelector('.done-box').focus();
         return null;
+      });
+    } else if (mode === 'admin-login') {
+      // Админдин өзүнчө кирүүсү. Сервер (POST /api/auth/admin-login) админ эмес адамга токен бербейт.
+      root.innerHTML = card(`${icon('ShieldCheck', 34)} ${t('Админдин кирүүсү')}`, `<form class="frm">${input('email', 'Email', 'type="email" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" required')}${password('password', t('Пароль'), 'current-password')}
+<label class="check"><input type="checkbox" name="remember"> ${t('Мени эстеп кал')}</label>${fb}<button class="btn y">${t('Кирүү')}</button></form>`,
+      `${t('Окуучусузбу?')} <a href="#login">${t('Кадимки кирүү')}</a>`);
+      onSubmit(root.querySelector('form'), (d) => needEmail(d) ?? (d.password ? null : 'required'), async (d) => {
+        await account.signInAdmin({ email: d.email, password: d.password, remember: !!d.remember });
+        location.hash = '#admin';
       });
     } else if (mode === 'forgot') {
       root.innerHTML = card(t('Паролду унуттуңбу?'), `<p>${t('Мугалимиңе же мектептин администраторуна айт. Администратор панелинде сага убактылуу пароль берет.')}</p>

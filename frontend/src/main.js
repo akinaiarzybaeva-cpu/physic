@@ -36,6 +36,7 @@ function pageOf(h) {
   if (['login', 'register', 'forgot'].includes(h)) return { tab: 'account', open: true, mount: async (v) => (await import('./pages/auth.js')).mountAuth(v, h) };
   if (h === 'account') return { tab: h, need: 'account', mount: async (v) => (await import('./pages/account.js')).mountAccount(v) };
   if (h === 'teacher') return { tab: 'account', need: 'teacher', mount: async (v) => (await import('./pages/teacher.js')).mountTeacher(v) };
+  if (h === 'admin/login') return { tab: 'account', open: true, mount: async (v) => (await import('./pages/auth.js')).mountAuth(v, 'admin-login') };
   if (h === 'admin') return { tab: 'account', need: 'admin', mount: async (v) => (await import('./pages/admin.js')).mountAdmin(v) };
   return null;
 }
@@ -70,6 +71,7 @@ async function route() {
   const need = needOf(r);
   const user = account.getUser();
   if (need === 'account' && !user) { location.replace('#login'); return; }
+  if (need === 'admin' && !user) { location.replace('#admin/login'); return; }
   if (need && !can(user, need)) {
     // Уруксат жок: мазмундун модулу жүктөлбөйт, анын ордуна кулпу экраны
     r.key += ':locked';

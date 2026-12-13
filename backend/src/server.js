@@ -6,6 +6,7 @@ import { createDb } from './config/db.js';
 import { migrate } from './models/migrate.js';
 import { createAi } from './services/aiService.js';
 import { createApp } from './app.js';
+import { ensureAdmin } from './services/adminSeed.js';
 
 let config;
 try { config = loadConfig(); } catch (e) { console.error(`Ката: ${e.message}`); process.exit(1); }
@@ -18,6 +19,7 @@ const db = createDb(config);
 try {
   await db.query('select 1');
   if (config.runMigrations) await migrate(db, console.log);
+  await ensureAdmin(db, config); // ADMIN_EMAIL / ADMIN_PASSWORD болсо, биринчи админ бир жолу түзүлөт
 } catch (e) {
   console.error(`PostgreSQL'ге туташкан жок (${e.message}). DATABASE_URL'ди текшер — README.md, «Маалымат базасы» бөлүмү.`);
   process.exit(1);

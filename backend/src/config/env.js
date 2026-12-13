@@ -27,6 +27,8 @@ export function loadConfig(env = process.env) {
     aiModel: env.AI_MODEL || 'claude-opus-5-5',
     aiDailyLimit: Math.max(1, Number(env.AI_DAILY_LIMIT) || 30),
     telegramToken: env.TELEGRAM_BOT_TOKEN ?? '',
+    adminEmail: env.ADMIN_EMAIL ?? '',
+    adminPassword: env.ADMIN_PASSWORD ?? '',
     telegramAdminChat: env.TELEGRAM_ADMIN_CHAT_ID ?? '',
   };
 }
