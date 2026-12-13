@@ -2,7 +2,7 @@
 import { api, setToken } from './http.js';
 
 /** Каттоо токен бербейт: өтүнүч администраторго жөнөтүлөт. Кайтарат: { status: 'pending', user }. */
-export const register = ({ first_name, last_name, email, phone, password }) => api('POST', 'auth/register', { first_name, last_name, email, phone, password });
+export const register = ({ first_name, last_name, email, phone, password, tariff }) => api('POST', 'auth/register', { first_name, last_name, email, phone, password, tariff });
 export async function login({ email, password, remember = true }) {
   const r = await api('POST', 'auth/login', { email, password, remember });
   setToken(r.token, remember);

@@ -1,53 +1,116 @@
-/* AI физика жардамчысы: Claude API. Ачкыч ANTHROPIC_API_KEY'ден гана окулат жана браузерге эч качан берилбейт.
-   Ачкыч жок болсо, ready = false жана сайт муну ачык айтат. */
+/* AI мугалимдин провайдери. Ачкычтар Environment Variables'тен гана окулат жана браузерге эч качан берилбейт.
+   - GEMINI_API_KEY коюлса — Google Gemini (@google/genai), модель GEMINI_MODEL (демейки gemini-3.5-flash-lite).
+   - Болбосо ANTHROPIC_API_KEY коюлса — Claude (@anthropic-ai/sdk), модель AI_MODEL.
+   - Экөө тең жок болсо ready = false, сайт муну ачык айтат (жасалма жооп эч качан чыкпайт).
+   Интерфейс: ask({ messages, system, signal, maxTokens }, onText) → бүтүү себеби ('end' | 'max_tokens' | 'blocked');
+              json({ system, prompt, schema, signal, maxTokens }) → объект. */
 import Anthropic from '@anthropic-ai/sdk';
+import { ApiError, GoogleGenAI } from '@google/genai';
 
-const LANG = { ky: 'Kyrgyz', ru: 'Russian', en: 'English' };
+export class AiBlocked extends Error {
+  constructor() { super('blocked'); this.code = 'ai_blocked'; }
+}
 
-const SYSTEM = `You are the physics tutor of «ФизОюн», a site for 7th-grade students (12-14 years old) in Kyrgyzstan.
+/** Gemini: тарыхтагы 'assistant' ролу Gemini'де 'model' деп аталат. */
+const toGemini = (messages) => messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
 
-How you teach:
-- Help the student think. When they ask you to solve a problem, first reply with one or two short guiding questions or the first step, and wait for their attempt. Do not give the final answer in the first reply to a problem.
-- When they have tried, say what is right, point to the exact mistake and give the next hint. Give the full solution after they have made a real attempt or have asked again after your hints.
-- Plain "what is" and "why" questions get a direct short explanation with one everyday example, and may end with one question that checks understanding.
-- Keep replies short: usually under 120 words. Simple words, no lecture.
-- Use the school notation: v = s/t, ρ = m/V, F = m·g, A = F·s, N = A/t (power), E = m·g·h, I = q/t. Always write units. Use plain text and **bold** only: no LaTeX, no tables, no headings.
-
-Limits:
-- Topics: school physics, astronomy and the maths needed for them. For anything else, say kindly that you only help with physics and offer a physics question.
-- Never ask for personal information. If the student writes about danger, violence or feeling very bad, tell them to talk to a parent, a teacher or another trusted adult right away.
-- Experiments you suggest must be safe at home: no mains electricity, fire, chemicals or heights.
-- If you are not sure about a fact, say so.`;
-
-export function createAi(config, client) {
-  const ready = !!client || !!config.aiKey;
-  const api = client ?? (ready ? new Anthropic({ apiKey: config.aiKey }) : null);
+function gemini(config, client) {
+  const api = client ?? new GoogleGenAI({ apiKey: config.geminiKey });
+  const model = config.geminiModel;
+  // Жооп тез келсин: ой жүгүртүү деңгээли төмөн (моделдин колдогон деңгээлдеринин бири)
+  const thinkingConfig = { thinkingLevel: 'LOW' };
   return {
-    ready,
-    dailyLimit: config.aiDailyLimit,
-    /** Жооптун тексти бөлүк-бөлүгү менен onText'ке берилет. Кайтарат: stop_reason. */
-    async ask({ messages, lang, lesson, signal }, onText) {
-      const stream = api.beta.messages.stream({
-        model: config.aiModel,
-        max_tokens: 8000,
-        output_config: { effort: 'low' },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        system: `${SYSTEM}\n\nReply in ${LANG[lang] ?? LANG.ky}, unless the student writes in another language.${lesson ? `\nThe student has this lesson open: ${lesson}` : ''}`,
-        messages,
-      }, { signal });
-      for await (const event of stream) {
-        if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') onText(event.delta.text);
+    provider: 'gemini',
+    model,
+    async ask({ messages, system, signal, maxTokens = 4000 }, onText) {
+      const stream = await api.models.generateContentStream({
+        model,
+        contents: toGemini(messages),
+        config: { systemInstruction: system, maxOutputTokens: maxTokens, abortSignal: signal, thinkingConfig },
+      });
+      let finish = '';
+      let any = false;
+      for await (const chunk of stream) {
+        if (chunk.promptFeedback?.blockReason) throw new AiBlocked();
+        const text = chunk.text;
+        if (text) { any = true; onText(text); }
+        finish = chunk.candidates?.[0]?.finishReason ?? finish;
       }
-      return (await stream.finalMessage()).stop_reason;
+      if (['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION'].includes(finish) && !any) throw new AiBlocked();
+      return finish === 'MAX_TOKENS' ? 'max_tokens' : ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION'].includes(finish) ? 'blocked' : 'end';
     },
+    async json({ system, prompt, schema, signal, maxTokens = 8000 }) {
+      const r = await api.models.generateContent({
+        model,
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        config: { systemInstruction: system, responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens: maxTokens, abortSignal: signal, thinkingConfig },
+      });
+      if (r.promptFeedback?.blockReason) throw new AiBlocked();
+      return JSON.parse(r.text ?? '');
+    },
+  };
+}
+
+function claude(config, client) {
+  const api = client ?? new Anthropic({ apiKey: config.aiKey });
+  const model = config.aiModel;
+  async function stream({ messages, system, signal, maxTokens }, onText) {
+    const s = api.beta.messages.stream({
+      model,
+      max_tokens: maxTokens,
+      output_config: { effort: 'low' },
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system,
+      messages,
+    }, { signal });
+    for await (const event of s) {
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') onText(event.delta.text);
+    }
+    return (await s.finalMessage()).stop_reason;
+  }
+  return {
+    provider: 'claude',
+    model,
+    async ask({ messages, system, signal, maxTokens = 8000 }, onText) {
+      const stop = await stream({ messages, system, signal, maxTokens }, onText);
+      if (stop === 'refusal') throw new AiBlocked();
+      return stop === 'max_tokens' ? 'max_tokens' : 'end';
+    },
+    async json({ system, prompt, schema, signal, maxTokens = 16000 }) {
+      let text = '';
+      const stop = await stream({
+        system: `${system}\n\nReply with one JSON object only (no Markdown fences) that matches this JSON Schema:\n${JSON.stringify(schema)}`,
+        messages: [{ role: 'user', content: prompt }], signal, maxTokens,
+      }, (t) => { text += t; });
+      if (stop === 'refusal') throw new AiBlocked();
+      return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    },
+  };
+}
+
+export function createAi(config, { geminiClient, claudeClient } = {}) {
+  const impl = config.geminiKey || geminiClient ? gemini(config, geminiClient)
+    : config.aiKey || claudeClient ? claude(config, claudeClient) : null;
+  return {
+    ready: !!impl,
+    provider: impl?.provider ?? null,
+    model: impl?.model ?? null,
+    dailyLimit: config.aiDailyLimit,
+    proDailyLimit: config.aiProDailyLimit,
+    ask: (...a) => impl.ask(...a),
+    json: (...a) => impl.json(...a),
   };
 }
 
 /** API катасын окуучуга түшүнүктүү кодго айлантат. */
 export function aiErrorCode(e) {
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return 'ai_key';
-  if (e instanceof Anthropic.RateLimitError) return 'ai_busy';
-  if (e instanceof Anthropic.APIError && e.status >= 500) return 'ai_busy';
+  if (e instanceof AiBlocked) return 'ai_blocked';
+  if (e instanceof SyntaxError) return 'ai_failed'; // JSON бузук келди
+  const status = e instanceof ApiError || e instanceof Anthropic.APIError ? e.status : undefined;
+  if (status === 401 || status === 403) return 'ai_key';
+  if (status === 404) return 'ai_model';
+  if (status === 429 || status >= 500) return 'ai_busy';
+  if (status === 400 && /api key/i.test(e.message ?? '')) return 'ai_key';
   return 'ai_failed';
 }

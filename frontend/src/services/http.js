@@ -26,14 +26,14 @@ export const fileUrl = (path) => (path ? `${API_URL}/${path}` : null);
  * Суроо. body: объект (JSON) же FormData (файл). Ката болсо AppError (коду серверден, тексти core/api.js'те).
  * Кайтарат: Response (агым үчүн) — json() үчүн api() колдон.
  */
-export async function request(method, path, body, { signal } = {}) {
+export async function request(method, path, body, { signal, headers = {} } = {}) {
   const token = getToken();
   const form = typeof FormData !== 'undefined' && body instanceof FormData;
   let res;
   try {
     res = await fetch(`${API_URL}/${path.replace(/^\/+/, '')}`, {
       method,
-      headers: { ...(body && !form ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { ...(body && !form ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
       body: form ? body : body ? JSON.stringify(body) : undefined,
       credentials: 'include', // корголгон сабак файлдары үчүн httpOnly cookie
       signal,

@@ -1,0 +1,65 @@
+/* Төлөм: тарифтин карточкалары (катталууда да), кадамдар, QR терезеси, абалдын белгилери (админде да). */
+.flbl { display: block; font-weight: 600; margin: 4px 0 8px; }
+.tariffs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.tcard { position: relative; display: grid; gap: 4px; padding: 14px 16px 12px 44px; border: 2.5px solid var(--ink); border-radius: 16px 6px 16px 8px; background: var(--card); cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.tcard:hover { transform: translateY(-2px); }
+.tcard input { position: absolute; left: 14px; top: 16px; width: 20px; height: 20px; accent-color: #047857; }
+.tcard:has(input:checked) { box-shadow: 4px 5px 0 var(--ink); background: light-dark(#e3f6ec, #123a2d); }
+.tcard:has(input:focus-visible) { outline: 3px solid var(--red); outline-offset: 3px; }
+.tname { font-weight: 800; font-size: 18px; }
+.tprice { font-size: 22px; }
+.tcard ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; color: var(--soft); }
+
+.pay .ltitle { display: flex; gap: 10px; align-items: center; }
+.pay .ph, .pstate h2, .pstep h2, .qrbox h2 { font-family: Rubik, sans-serif; font-weight: 800; }
+.pay .ph { margin: 22px 0 10px; font-size: 20px; }
+.psteps li { font-family: Rubik, sans-serif; }
+.psteps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0; padding: 0; list-style: none; counter-reset: s; }
+.psteps li { counter-increment: s; position: relative; padding: 8px 6px 8px 34px; font-size: 14px; font-weight: 600; border: 2px solid var(--grid); border-radius: 10px; color: var(--soft); }
+.psteps li::before { content: counter(s); position: absolute; left: 8px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--grid); color: var(--ink); font-size: 12px; }
+.psteps li.pdone { border-color: var(--ok); color: var(--ink); }
+.psteps li.pdone::before { content: '✓'; background: var(--ok); color: #fff; }
+.psteps li.pnow { border-color: var(--ink); color: var(--ink); background: var(--yel); color: var(--dark); }
+.pstate { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; margin: 12px 0; border: 2.5px solid var(--ink); border-radius: 14px; background: light-dark(#eef3fb, #222c45); }
+.pstate h2 { margin: 0 0 4px; font-size: 19px; }
+.pstate p { margin: 4px 0; }
+.pstate.ok { border-color: var(--ok); background: light-dark(#dff5e8, #143a26); }
+.pstate.bad { border-color: var(--red); background: light-dark(#fde0e3, #3d1a22); }
+.pstep { display: flex; gap: 14px; align-items: flex-start; margin: 18px 0; animation: pop .35s; }
+.pstep h2 { margin: 2px 0 4px; font-size: 20px; }
+.pstep.off { opacity: .55; }
+.pnum { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2.5px solid var(--ink); font-weight: 800; font-size: 18px; background: var(--card); }
+.btn.big { min-height: 56px; padding: 12px 26px; font-size: 19px; }
+.btn.wa { background: #1fa855; color: #fff; box-shadow: 4px 5px 0 var(--dark); text-decoration: none; }
+
+.qrdlg { width: min(520px, 94vw); max-height: 92vh; padding: 0; border: 2.5px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); }
+.qrdlg::backdrop { background: #0b1020b3; }
+.qrbox { position: relative; display: grid; gap: 10px; justify-items: center; padding: 22px 20px; text-align: center; }
+.qrbox h2 { margin: 0; }
+.qrbox .llist { text-align: left; justify-self: stretch; margin: 4px 0; }
+.qrx { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
+.qrsum { margin: 0; font-size: 18px; }
+.qrimg { padding: 8px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; cursor: zoom-in; transition: width .2s; width: min(300px, 78vw); }
+.qrimg img { display: block; width: 100%; height: auto; }
+.qrimg.big { width: min(560px, 88vw); cursor: zoom-out; }
+.qrmsg { justify-self: stretch; padding: 10px 12px; border-radius: 10px; background: light-dark(#fff3b0, #3a3620); text-align: left; }
+.small { font-size: 13px; margin: 0; }
+
+.pbadge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 2px solid var(--grid); white-space: nowrap; }
+.pbadge.receipt_sent { border-color: #d97706; color: light-dark(#b45309, #fbbf24); }
+.pbadge.reviewing { border-color: var(--ink); background: var(--yel); color: var(--dark); }
+.pbadge.confirmed { border-color: var(--ok); color: var(--ok); }
+.pbadge.rejected { border-color: var(--red); color: var(--red); }
+.payadm .aiset { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; margin: 12px 0; }
+.payadm input[type=number], .payadm input.txt { min-height: 40px; padding: 4px 8px; font: 500 15px Rubik, sans-serif; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); }
+.payadm input[type=number] { width: 110px; }
+.payadm textarea { width: 100%; min-height: 80px; font: 400 15px Rubik, sans-serif; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); }
+.payadm label { display: inline-flex; align-items: center; gap: 6px; }
+.payadm .qrprev { width: 140px; padding: 6px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; }
+
+@media (max-width: 600px) {
+  .psteps { grid-template-columns: 1fr 1fr; }
+  .pstep { gap: 10px; }
+  .btn.big { width: 100%; justify-content: center; font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .pstep { animation: none; } }

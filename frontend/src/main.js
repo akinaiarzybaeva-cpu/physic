@@ -36,6 +36,7 @@ function pageOf(h) {
   if (['login', 'register', 'forgot'].includes(h)) return { tab: 'account', open: true, mount: async (v) => (await import('./pages/auth.js')).mountAuth(v, h) };
   if (h === 'account') return { tab: h, need: 'account', mount: async (v) => (await import('./pages/account.js')).mountAccount(v) };
   if (h === 'teacher') return { tab: 'account', need: 'teacher', mount: async (v) => (await import('./pages/teacher.js')).mountTeacher(v) };
+  if (h === 'payment') return { tab: 'account', open: true, mount: async (v) => (await import('./pages/payment.js')).mountPayment(v) };
   if (h === 'admin/login') return { tab: 'account', open: true, mount: async (v) => (await import('./pages/auth.js')).mountAuth(v, 'admin-login') };
   if (h === 'admin') return { tab: 'account', need: 'admin', mount: async (v) => (await import('./pages/admin.js')).mountAdmin(v) };
   return null;

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import jwt from 'jsonwebtoken';
 import { startTestServer } from './helpers.js';
+import { createAi } from '../src/services/aiService.js';
 import { migrate } from '../src/models/migrate.js';
 import { SECTIONS, LESSONS } from '../../frontend/src/data/lessons.js';
 
@@ -16,16 +17,36 @@ writeFileSync(join(dist, 'index.html'), '<!doctype html><title>ФизОюн</tit
 writeFileSync(join(dist, 'assets', 'main-1.js'), 'console.log(1)');
 writeFileSync(join(dist, 'assets', 'p', 'lesson-2.js'), 'export default 2');
 
-const fakeAi = {
-  ready: true, dailyLimit: 2,
-  async ask({ messages }, onText) { onText('Салам! '); onText(`(${messages.length})`); return 'end_turn'; },
+// Жасалма Gemini кардары: backend'дин чыныгы Gemini адаптери (services/aiService.js) иштейт, тармакка гана чыкпайт
+const gem = { calls: [], fail: null, badQuiz: false };
+const geminiClient = {
+  models: {
+    async generateContentStream(params) {
+      gem.calls.push(params);
+      if (gem.fail?.status) { const { ApiError } = await import('@google/genai'); throw new ApiError({ message: 'x', status: gem.fail.status }); }
+      const block = gem.fail?.block;
+      return (async function* () {
+        if (block) { yield { promptFeedback: { blockReason: 'SAFETY' } }; return; }
+        yield { text: 'Салам! ' };
+        yield { text: '$v = s/t$', candidates: [{ finishReason: 'STOP' }] };
+      })();
+    },
+    async generateContent(params) {
+      gem.calls.push(params);
+      const n = params.config.responseJsonSchema.properties.questions.minItems;
+      const good = (i) => ({ question: `Суроо ${i}`, options: ['a', 'b', 'c', 'd'], answer: i % 4, explanation: 'Себеби...' });
+      const questions = gem.badQuiz ? [{ question: 'x', options: ['a'], answer: 9 }] : [...Array.from({ length: n }, (_, i) => good(i)), { question: 'артык', options: ['a', 'b'], answer: 0 }];
+      return { text: JSON.stringify({ title: 'Тест', questions }) };
+    },
+  },
 };
+const fakeAi = createAi({ geminiModel: 'test-gemini-model', aiDailyLimit: 2, aiProDailyLimit: 4 }, { geminiClient });
 // Telegram'дын ордуна: жөнөтүлгөн билдирүүлөр ушул жерге түшөт (чыныгы fetch, жасалма api.telegram.org)
 const sent = [];
 const fakeFetch = async (url, init) => { const b = JSON.parse(init.body); sent.push({ chat: String(b.chat_id), text: b.text }); assert.match(url, /^https:\/\/api\.telegram\.org\/botTEST:TOKEN\/sendMessage$/); return new Response('{"ok":true}'); };
 before(async () => {
   const { createNotifier } = await import('../src/services/notifyService.js');
-  s = await startTestServer({ ai: fakeAi, frontendDist: dist, notify: createNotifier({ telegramToken: 'TEST:TOKEN', telegramAdminChat: 'admin-chat' }, fakeFetch) });
+  s = await startTestServer({ ai: fakeAi, env: { AI_DAILY_LIMIT: '2', AI_PRO_DAILY_LIMIT: '4' }, frontendDist: dist, notify: createNotifier({ telegramToken: 'TEST:TOKEN', telegramAdminChat: 'admin-chat' }, fakeFetch) });
 });
 after(() => s.close());
 
@@ -383,18 +404,96 @@ test('CORS: CLIENT_URL гана', async () => {
   assert.equal(bad.headers.get('access-control-allow-origin'), null);
 });
 
-test('AI: уруксаты барларга, күндүк чек менен', async () => {
-  assert.deepEqual((await s.call('GET', '/api/ai')).body, { ready: true, user: false, access: false, limit: 2, used: 0 });
-  const msg = { messages: [{ role: 'user', content: 'Ылдамдык деген эмне?' }] };
+test('AI (Gemini адаптери): уруксаты барларга, режимдер, нускама, тарых, күндүк чек', async () => {
+  assert.deepEqual((await s.call('GET', '/api/ai')).body,
+    { ready: true, provider: 'gemini', enabled: true, user: false, access: false, plan: 'free', modes: { chat: true, solver: true, experiment: false, quiz: false }, limit: 2, used: 0 });
+  const msg = { messages: [{ role: 'user', content: 'Ылдамдык деген эмне?' }, { role: 'assistant', content: 'v = s/t' }, { role: 'user', content: 'Мисал бер' }], lang: 'ru', grade: 9, level: 'basic' };
   assert.equal((await s.call('POST', '/api/ai', { body: msg })).status, 401);
   const p = await s.user({ status: 'pending' });
   assert.equal((await s.call('POST', '/api/ai', { token: p.token, body: msg })).body.error, 'account_pending');
   const a = await s.user({ status: 'approved' });
   const r = await s.call('POST', '/api/ai', { token: a.token, body: msg });
-  assert.deepEqual(r.body.trim().split('\n').map((l) => JSON.parse(l)), [{ text: 'Салам! ' }, { text: '(1)' }, { done: 'end_turn' }]);
-  await s.call('POST', '/api/ai', { token: a.token, body: msg });
+  assert.deepEqual(r.body.trim().split('\n').map((l) => JSON.parse(l)), [{ text: 'Салам! ' }, { text: '$v = s/t$' }, { done: 'end' }]);
+  // Gemini'ге кеткен суроо: ролдор user/model, нускамада класс, деңгээл, тил жана режим
+  const sent1 = gem.calls.at(-1);
+  assert.equal(sent1.model, 'test-gemini-model');
+  assert.deepEqual(sent1.contents.map((c) => c.role), ['user', 'model', 'user']);
+  assert.equal(sent1.contents[2].parts[0].text, 'Мисал бер');
+  assert.match(sent1.config.systemInstruction, /grade 9/);
+  assert.match(sent1.config.systemInstruction, /Reply in Russian/);
+  assert.match(sent1.config.systemInstruction, /very simple words/);
+  assert.ok(sent1.config.abortSignal instanceof AbortSignal);
+  // маселе режими: 5 бөлүмдүү формат
+  await s.call('POST', '/api/ai', { token: a.token, body: { ...msg, mode: 'solver' } });
+  assert.match(gem.calls.at(-1).config.systemInstruction, /Берилди[\s\S]*Табуу керек[\s\S]*Формула[\s\S]*Чыгаруу[\s\S]*Жооп/);
+  // Free тарифте эксперимент жана тест жабык
+  assert.equal((await s.call('POST', '/api/ai', { token: a.token, body: { ...msg, mode: 'experiment' } })).body.error, 'ai_pro');
+  assert.equal((await s.call('POST', '/api/ai/quiz', { token: a.token, body: { topic: 'Тыгыздык' } })).body.error, 'ai_pro');
+  // күндүк чек (free: 2)
   assert.equal((await s.call('POST', '/api/ai', { token: a.token, body: msg })).body.error, 'ai_limit');
   assert.equal((await s.call('GET', '/api/ai', { token: a.token })).body.used, 2);
+  assert.equal((await s.call('POST', '/api/ai', { token: a.token, body: { ...msg, mode: 'hack' } })).status, 400);
+  assert.equal((await s.call('POST', '/api/ai', { token: a.token, body: { ...msg, grade: 12 } })).status, 400);
+  // AI ката берсе: окуучуга түшүнүктүү код, суроо эсептелбейт
+  const b = await s.user();
+  gem.fail = { status: 429 };
+  assert.deepEqual(JSON.parse((await s.call('POST', '/api/ai', { token: b.token, body: msg })).body.trim()), { error: 'ai_busy' });
+  gem.fail = { status: 403 };
+  assert.deepEqual(JSON.parse((await s.call('POST', '/api/ai', { token: b.token, body: msg })).body.trim()), { error: 'ai_key' });
+  gem.fail = { block: true };
+  assert.deepEqual(JSON.parse((await s.call('POST', '/api/ai', { token: b.token, body: msg })).body.trim()), { error: 'ai_blocked' });
+  gem.fail = null;
+  assert.equal((await s.call('GET', '/api/ai', { token: b.token })).body.used, 0);
+});
+
+test('AI тест генератору, Pro тариф жана админдин AI башкаруусу', async () => {
+  const admin = await s.user({ role: 'admin' });
+  const st = await s.user();
+  const quiz = (body, token = st.token) => s.call('POST', '/api/ai/quiz', { token, body });
+  // админ окуучуга Pro берет
+  assert.equal((await s.call('PATCH', `/api/admin/users/${st.id}/ai-plan`, { token: st.token, body: { plan: 'pro' } })).status, 403);
+  const pl = await s.call('PATCH', `/api/admin/users/${st.id}/ai-plan`, { token: admin.token, body: { plan: 'pro' } });
+  assert.equal(pl.body.user.ai_plan, 'pro');
+  const stat = (await s.call('GET', '/api/ai', { token: st.token })).body;
+  assert.deepEqual([stat.plan, stat.limit, stat.modes.quiz, stat.modes.experiment], ['pro', 4, true, true]);
+  // тест: схема, суроолордун саны, бузук суроолор алынып салынат
+  const q = await quiz({ topic: 'Тыгыздык', grade: 8, count: 5, lang: 'en' });
+  assert.equal(q.status, 200);
+  assert.equal(q.body.questions.length, 5);
+  assert.ok(q.body.questions.every((x) => x.options.length === 4 && x.answer >= 0 && x.answer < 4 && x.explanation));
+  const call = gem.calls.at(-1);
+  assert.equal(call.config.responseMimeType, 'application/json');
+  assert.equal(call.config.responseJsonSchema.properties.questions.minItems, 5);
+  assert.match(call.config.systemInstruction, /Write everything in English/);
+  assert.match(call.contents[0].parts[0].text, /Grade: 8\. Topic: Тыгыздык\. Number of questions: 5/);
+  assert.equal((await quiz({ topic: 'Тыгыздык', count: 7 })).status, 400);
+  assert.equal((await quiz({ topic: '' })).body.error, 'required');
+  gem.badQuiz = true;
+  assert.equal((await quiz({ topic: 'Кысым', count: 5 })).body.error, 'ai_failed');
+  gem.badQuiz = false;
+  assert.equal((await s.call('POST', '/api/ai', { token: st.token, body: { messages: [{ role: 'user', content: 'Маятник' }], mode: 'experiment' } })).status, 200);
+  assert.match(gem.calls.at(-1).config.systemInstruction, /Коопсуздук/);
+
+  // админ: статистика (тексти жок), жөндөөлөр, AI'ды өчүрүү
+  assert.equal((await s.call('GET', '/api/admin/ai', { token: st.token })).status, 403);
+  const ov = (await s.call('GET', '/api/admin/ai', { token: admin.token })).body;
+  assert.deepEqual([ov.ready, ov.provider, ov.model], [true, 'gemini', 'test-gemini-model']);
+  assert.ok(ov.stats.week >= 3 && ov.stats.byMode.some((m) => m.mode === 'quiz'));
+  const me = ov.users.find((x) => x.id === st.id);
+  assert.ok(me.week >= 3);
+  assert.ok(!JSON.stringify(ov).includes('Маятник'), 'суроонун тексти сакталбайт');
+  assert.equal((await s.call('PATCH', '/api/admin/ai', { token: admin.token, body: { freeModes: ['chat', 'nope'] } })).status, 400);
+  assert.equal((await s.call('PATCH', '/api/admin/ai', { token: admin.token, body: { role: 'admin' } })).status, 400);
+  const off = await s.call('PATCH', '/api/admin/ai', { token: admin.token, body: { enabled: false } });
+  assert.equal(off.body.settings.enabled, false);
+  assert.equal((await s.call('POST', '/api/ai', { token: st.token, body: { messages: [{ role: 'user', content: 'x' }] } })).body.error, 'ai_disabled');
+  assert.equal((await s.call('GET', '/api/ai')).body.enabled, false);
+  await s.call('PATCH', '/api/admin/ai', { token: admin.token, body: { enabled: true, freeModes: ['chat', 'solver', 'quiz'], freeLimit: 5 } });
+  const free = await s.user();
+  const fs2 = (await s.call('GET', '/api/ai', { token: free.token })).body;
+  assert.deepEqual([fs2.limit, fs2.modes.quiz, fs2.modes.experiment], [5, true, false]);
+  assert.equal((await s.call('PATCH', `/api/admin/users/${st.id}/ai-plan`, { token: admin.token, body: { plan: 'gold' } })).status, 400);
+  await s.call('PATCH', '/api/admin/ai', { token: admin.token, body: { freeModes: ['chat', 'solver'], freeLimit: 2 } });
 });
 
 test('белгисиз маршрут жана production жөндөөлөрү', async () => {
@@ -490,4 +589,89 @@ test('админдин кирүүсү: окуучу жана мугалим ту
   // /admin жана /admin/login даректери сайттын ичиндеги бетке өтөт
   const red = await fetch(`${s.base}/admin/login`, { redirect: 'manual' });
   assert.deepEqual([red.status, red.headers.get('location')], [302, '/#admin/login']);
+});
+test('төлөм: каттоо → QR → WhatsApp → админ тастыктайт → кирет, тарифке жараша AI Pro', async () => {
+  const admin = await s.user({ role: 'admin' });
+  const pay = (method, path, payToken, body) => s.call(method, `/api/payment${path}`, { body, headers: payToken ? { 'X-Payment-Token': payToken } : {} });
+  // админдин жөндөөлөрү: студент өзгөртө албайт, WhatsApp номери текшерилет, тарифтин баасы
+  const st0 = await s.user();
+  assert.equal((await s.call('PATCH', '/api/admin/payment-settings', { token: st0.token, body: { whatsapp: '996700000000' } })).status, 403);
+  assert.equal((await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { whatsapp: '12' } })).body.error, 'bad_phone');
+  assert.equal((await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { qr: 'x' } })).status, 400);
+  const set = await s.call('PATCH', '/api/admin/payment-settings', { token: admin.token, body: { whatsapp: '+996 (700) 12-34-56', message: 'Mbank аркылуу төлөңүз', tariffs: { standard: { price: 500 }, pro: { price: 900 } } } });
+  assert.deepEqual([set.body.settings.whatsapp, set.body.settings.tariffs.pro.price, set.body.settings.tariffs.standard.enabled], ['996700123456', 900, true]);
+  // QR: сүрөт гана, эскиси алмашат
+  const bad = new FormData();
+  bad.set('file', new Blob(['<svg/>'], { type: 'image/svg+xml' }), 'qr.svg');
+  assert.equal((await s.call('POST', '/api/admin/payment-settings/qr', { token: admin.token, raw: bad })).body.error, 'bad_image');
+  const png = () => { const f = new FormData(); f.set('file', new Blob([Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')], { type: 'image/png' }), 'qr.png'); return f; };
+  const q1 = (await s.call('POST', '/api/admin/payment-settings/qr', { token: admin.token, raw: png() })).body.settings.qr;
+  const q2 = (await s.call('POST', '/api/admin/payment-settings/qr', { token: admin.token, raw: png() })).body.settings.qr;
+  assert.notEqual(q1, q2);
+  assert.equal((await s.db.query("select count(*)::int as n from files where kind = 'payment_qr'")).rows[0].n, 1);
+  const cfg = (await pay('GET', '/settings')).body;
+  assert.deepEqual([cfg.whatsapp, cfg.qr, cfg.tariffs.map((x) => `${x.id}:${x.price}:${x.ai_plan}`).join()], ['996700123456', `payment/qr?v=${q2}`, 'standard:500:free,pro:900:pro']);
+  const img = await s.call('GET', `/api/${cfg.qr}`);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+
+  // каттоо: кадимки токен жок, төлөм токени бар; тариф тандалат
+  const email = `pay-${Date.now()}@example.com`;
+  const reg = await s.call('POST', '/api/auth/register', { body: { first_name: 'Төлөөчү', last_name: 'Окуучу', email, phone: '+996700555666', password: 'pay-pass-12', tariff: 'pro' } });
+  assert.equal(reg.status, 201);
+  assert.equal(reg.body.token, undefined);
+  assert.deepEqual([reg.body.payment.tariff, reg.body.payment.amount, reg.body.payment.status], ['pro', 900, 'awaiting']);
+  const pt = reg.body.payment_token;
+  // төлөм токени сессия эмес: башка API'ге кирбейт
+  assert.equal((await s.call('GET', '/api/auth/me', { token: pt })).status, 401);
+  assert.equal((await s.call('GET', '/api/lessons/2', { headers: { 'X-Payment-Token': pt } })).status, 401);
+  assert.equal((await pay('GET', '/me')).body.error, 'need_login');
+  assert.equal((await pay('GET', '/me', 'x'.repeat(40))).body.error, 'session_expired');
+  const me = (await pay('GET', '/me', pt)).body;
+  assert.deepEqual([me.user.email, me.user.status, me.payment.status], [email, 'pending', 'awaiting']);
+  // тарифти алмаштыруу: сумма жаңы баага
+  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'gold' })).status, 400);
+  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'standard' })).body.payment.amount, 500);
+  // кирүү: уруксат жок, бирок төлөм токени кайтат
+  const login = await s.call('POST', '/api/auth/login', { body: { email, password: 'pay-pass-12' } });
+  assert.deepEqual([login.status, login.body.error, typeof login.body.payment_token, login.body.token], [403, 'account_pending', 'string', undefined]);
+  // «чекти жөнөттүм» — сайт ачылбайт
+  assert.equal((await pay('POST', '/me/receipt-sent', pt)).body.payment.status, 'receipt_sent');
+  assert.equal((await s.call('POST', '/api/auth/login', { body: { email, password: 'pay-pass-12' } })).body.error, 'account_pending');
+  const row = (await s.db.query('select id from users where email = $1', [email])).rows[0];
+  // админ: тизме, текшерүү, четке кагуу (себеби окуучуга көрүнөт), кайра жөнөтүү
+  assert.equal((await s.call('GET', '/api/admin/payments', { token: st0.token })).status, 403);
+  assert.equal((await s.call('PATCH', `/api/admin/payments/${row.id}`, { token: st0.token, body: { status: 'confirmed' } })).status, 403);
+  const list = (await s.call('GET', '/api/admin/payments', { token: admin.token })).body;
+  const mine = list.payments.find((x) => x.id === row.id);
+  assert.deepEqual([mine.email, mine.tariff, mine.amount, mine.status, !!mine.created_at, list.currency], [email, 'standard', 500, 'receipt_sent', true, 'сом']);
+  assert.equal((await s.call('PATCH', `/api/admin/payments/${row.id}`, { token: admin.token, body: { status: 'reviewing' } })).body.payment.status, 'reviewing');
+  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'pro' })).body.error, 'payment_locked');
+  assert.equal((await s.call('PATCH', `/api/admin/payments/${row.id}`, { token: admin.token, body: { status: 'rejected', reason: 'Чек табылган жок' } })).body.payment.status, 'rejected');
+  const rej = (await pay('GET', '/me', pt)).body.payment;
+  assert.deepEqual([rej.status, rej.reason], ['rejected', 'Чек табылган жок']);
+  assert.equal((await s.call('POST', '/api/auth/login', { body: { email, password: 'pay-pass-12' } })).body.error, 'account_pending');
+  assert.equal((await pay('PATCH', '/me', pt, { tariff: 'pro' })).body.payment.status, 'awaiting');
+  assert.equal((await pay('POST', '/me/receipt-sent', pt)).body.payment.amount, 900);
+  // тастыктоо: аккаунт ачылат, Pro тариф → AI Pro
+  const ok = await s.call('PATCH', `/api/admin/payments/${row.id}`, { token: admin.token, body: { status: 'confirmed' } });
+  assert.deepEqual([ok.body.payment.status, ok.body.user.status, ok.body.user.ai_plan], ['confirmed', 'approved', 'pro']);
+  const in2 = await s.call('POST', '/api/auth/login', { body: { email, password: 'pay-pass-12' } });
+  assert.equal(in2.status, 200);
+  assert.equal((await s.call('GET', '/api/lessons/2', { token: in2.body.token })).status, 200);
+  assert.equal((await s.call('GET', '/api/ai', { token: in2.body.token })).body.plan, 'pro');
+  assert.equal((await s.call('GET', '/api/payment/me', { token: in2.body.token })).body.payment.status, 'confirmed');
+  assert.equal((await pay('POST', '/me/receipt-sent', pt)).body.error, 'payment_locked');
+  const logs = (await s.call('GET', '/api/admin/logs', { token: admin.token })).body.logs.map((l) => l.action);
+  assert.ok(['payment:confirmed', 'payment:rejected', 'payment:settings', 'payment:qr'].every((a) => logs.includes(a)));
+  // мурда катталган (төлөм жазуусу жок) pending окуучуга жазуу өзү түзүлөт; бөгөттөлгөнгө төлөм баракчасы жабык
+  const old = await s.user({ status: 'pending' });
+  await s.db.query('delete from payments where user_id = $1', [old.id]);
+  const { signPayToken } = await import('../src/utils/jwt.js');
+  const oldRow = (await s.db.query('select * from users where id = $1', [old.id])).rows[0];
+  assert.equal((await pay('GET', '/me', signPayToken(oldRow, s.config))).body.payment.tariff, 'standard');
+  await s.db.query("update users set access_status = 'blocked' where id = $1", [old.id]);
+  assert.equal((await pay('GET', '/me', signPayToken(oldRow, s.config))).body.error, 'account_blocked');
+  // QR өчүрүлсө — 404
+  await s.call('DELETE', '/api/admin/payment-settings/qr', { token: admin.token });
+  assert.equal((await s.call('GET', `/api/${cfg.qr}`)).status, 404);
 });

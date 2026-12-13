@@ -3,11 +3,17 @@
    Талаалар адегенде браузерде текшерилет, анан сервердин жообу (мис. «email бош эмес») ошол эле жерде көрсөтүлөт.
    Паролду унутса: администратор убактылуу пароль берет (email кызматы туташкан эмес).
    Каттоодон кийин колдонуучу кирбейт: өтүнүч администраторго кетет, ал кабыл алгандан кийин гана кирүүгө болот
-   (сервер кирүүдө жана ар бир API суроосунда статусту текшерет). */
+   (сервер кирүүдө жана ар бир API суроосунда статусту текшерет). Ага чейин окуучу төлөм баракчасына (#payment) өтөт:
+   сервер каттоодо жана кирүүгө аракет кылганда «төлөм токенин» берет — ал төлөм баракчасында гана иштейт. */
 import { t } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { AppError } from '../core/api.js';
 import * as account from '../core/account.js';
+import { tariffCards } from '../core/tariffs.js';
+import * as payApi from '../services/paymentService.js';
+import '../styles/payment.css';
+
+const NEW_FLAG = 'fizoyun-pay-new'; // pages/payment.js: «өтүнмөңүз кабыл алынды» билдирүүсү
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Телефон: боштук, сызыкча, кашаа эсепке алынбайт; 9–15 сан, башында + болушу мүмкүн (backend да ушундай текшерет). */
@@ -85,18 +91,30 @@ export function mountAuth(root, mode) {
       `<a href="#forgot">${t('Паролду унуттуңбу?')}</a> · ${t('Аккаунтуң жокпу?')} <a href="#register">${t('Катталуу')}</a>`);
       if (reason) { const f = root.querySelector('.fb'); f.className = 'fb show b'; f.textContent = new AppError(reason).message; }
       onSubmit(root.querySelector('form'), (d) => needEmail(d) ?? (d.password ? null : 'required'), async (d) => {
-        await account.signIn({ email: d.email, password: d.password, remember: !!d.remember });
+        try {
+          await account.signIn({ email: d.email, password: d.password, remember: !!d.remember });
+        } catch (x) {
+          // Өтүнүч кабыл алына элек: пароль туура болсо, сервер төлөм токенин берет — төлөм баракчасына өтөбүз
+          if (x?.code === 'account_pending' && x.data?.payment_token) { payApi.setPayToken(x.data.payment_token); location.hash = '#payment'; return null; }
+          throw x;
+        }
+        payApi.setPayToken(null);
         location.hash = '#account';
       });
     } else if (mode === 'register') {
-      root.innerHTML = card(t('Катталуу'), `<p class="sub">${t('Катталгандан кийин администратор аккаунтуңду текшерет. Уруксат бергенде бардык сабактар ачылат.')}</p>
+      root.innerHTML = card(t('Катталуу'), `<p class="sub">${t('Катталгандан кийин төлөм жүргүзүп, чекти WhatsApp аркылуу жөнөтөсүз. Администратор төлөмдү тастыктагандан кийин бардык сабактар ачылат.')}</p>
 <form class="frm">${input('full_name', t('Аты-жөнү'), `maxlength="121" autocomplete="name" placeholder="${t('Мисалы: Айдай Асанова')}" required`)}
 ${input('email', 'Email', 'type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" required')}
 ${input('phone', t('Телефон'), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="+996 555 123 456" required')}
 ${password('password', t('Пароль (кеминде 8 белги)'), 'new-password')}${password('password2', t('Паролду кайталоо'), 'new-password')}
+<div data-ref="tariffs"></div>
 <label class="check"><input type="checkbox" name="terms" required> ${t('Сайттын эрежелерине макулмун: аккаунтту өзүм гана колдоном, атымды туура жазам, башкалардын маалыматын издебейм.')}</label>${fb}
-<button class="btn y">${t('Катталуу')}</button></form>`, `${t('Аккаунтуң барбы?')} <a href="#login">${t('Кирүү')}</a>`);
+<button class="btn y">${t('Запрос жөнөтүү')}</button></form>`, `${t('Аккаунтуң барбы?')} <a href="#login">${t('Кирүү')}</a>`);
       const form = root.querySelector('form');
+      // Тарифтер жана баалары серверден (админ өзгөртөт). Жүктөлбөсө тандоо жок — сервер демейки тарифти коёт.
+      payApi.settings().then((s) => {
+        if (s.tariffs.length) form.querySelector('[data-ref="tariffs"]').innerHTML = `<span class="flbl">${t('Тариф')}</span>${tariffCards(s.tariffs, s.currency, s.tariffs[0].id)}`;
+      }).catch(() => {});
       const names = (v = '') => v.trim().split(/\s+/).filter(Boolean);
       const checkReg = (d) => {
         if (!d.full_name?.trim() || !d.email || !d.phone?.trim() || !d.password || !d.password2) return 'required';
@@ -106,8 +124,14 @@ ${password('password', t('Пароль (кеминде 8 белги)'), 'new-pas
       };
       onSubmit(form, checkReg, async (d) => {
         const [first_name, ...rest] = names(d.full_name);
-        await account.signUp({ first_name, last_name: rest.join(' '), email: d.email, phone: cleanPhone(d.phone), password: d.password });
-        // Кирбейбиз: өтүнүч администраторго кетти. Форманын ордуна билдирүү.
+        const r = await account.signUp({ first_name, last_name: rest.join(' '), email: d.email, phone: cleanPhone(d.phone), password: d.password, tariff: d.tariff || undefined });
+        // Кирбейбиз: өтүнүч администраторго кетти. Төлөм баракчасына өтөбүз (төлөм токени менен гана).
+        if (r?.payment_token) {
+          payApi.setPayToken(r.payment_token);
+          try { sessionStorage.setItem(NEW_FLAG, '1'); } catch (e) { /* жеке режим */ }
+          location.hash = '#payment';
+          return null;
+        }
         root.querySelector('.auth').innerHTML = `<h1 class="ltitle">${t('Катталуу')}</h1><div class="done-box" role="status" tabindex="-1"><p>${icon('CircleCheck', 22)} ${t('Сиздин өтүнүчүңүз администраторго жөнөтүлдү. Жоопту күтүңүз.')}</p>
 <p class="sub">${t('Администратор кабыл алгандан кийин ушул email жана пароль менен кире аласыз. Ага чейин 1-сабак ачык.')}</p><div class="row"><a class="btn y" href="#lesson/1">${t('1-сабакты ачуу')} →</a> <a class="hl" href="#login">${t('Кирүү')}</a></div></div>`;
         root.querySelector('.done-box').focus();

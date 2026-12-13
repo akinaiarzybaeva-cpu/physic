@@ -80,7 +80,11 @@ async function recheck() {
 document.addEventListener('visibilitychange', recheck);
 setInterval(recheck, 60_000);
 // Сервер «сессия бүттү» десе (services/http.js), колдонуучу чыгат
-addEventListener('fizoyun:logout', () => { if (user) { user = null; progress.reset(); location.hash = '#login'; location.reload(); } });
+/** AI мугалимдин маектерин ушул браузерден өчүрөт (жалпы компьютерде кийинки адамга көрүнбөсүн). */
+function forgetAi() {
+  try { Object.keys(localStorage).filter((k) => k.startsWith('fizoyun-ai:')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* жеке режим */ }
+}
+addEventListener('fizoyun:logout', () => { if (user) { user = null; forgetAi(); progress.reset(); location.hash = '#login'; location.reload(); } });
 
 let ready;
 /** Баракча ачылганда бир жолу: сакталган токен болсо, колдонуучуну калыбына келтирет. Маршрутизатор муну күтөт. */
@@ -127,6 +131,8 @@ export async function signOut() {
   if (JSON.stringify(payload()) !== sent) throw new AppError('not_saved');
   await auth.logout();
   user = null;
+  forgetAi();
+  try { localStorage.removeItem('fizoyun-pay'); } catch (e) { /* жеке режим */ }
   progress.reset(); // жалпы компьютерде кийинки окуучуга өтпөсүн; прогресс серверде сакталды
   location.hash = '#login';
   location.reload();

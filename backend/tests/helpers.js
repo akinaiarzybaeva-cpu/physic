@@ -15,7 +15,7 @@ export async function startTestServer({ ai = { ready: false, dailyLimit: 3 }, en
   const { port } = sock.server.address();
   const config = {
     ...loadConfig({ DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`, JWT_SECRET: 'test-secret-'.padEnd(40, 'x'), BCRYPT_ROUNDS: '10', ...env }),
-    frontendDist, authRateLimit: 1000, apiRateLimit: 10000,
+    frontendDist, authRateLimit: 1000, apiRateLimit: 10000, aiRateLimit: 1000,
   };
   const db = createDb({ ...config, max: 4 });
   await migrate(db);

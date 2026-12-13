@@ -17,6 +17,8 @@ export default defineConfig({
   server: { port: 5173, strictPort: true, proxy },
   preview: { proxy },
   build: {
+    // Шрифттер (KaTeX) data: болуп кирбесин: сервердин CSP'си font-src 'self' гана уруксат берет
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     rollupOptions: {
       output: {
         chunkFileNames: (chunk) => (chunk.moduleIds.some(isProtected) ? 'assets/p/[name]-[hash].js' : 'assets/[name]-[hash].js'),

@@ -1,7 +1,8 @@
 /* Каттоо, кирүү, чыгуу, өзүм жөнүндө, паролду алмаштыруу. */
 import * as users from '../models/userModel.js';
 import { checkPassword, DUMMY_HASH, hashPassword } from '../utils/password.js';
-import { signToken, tokenMaxAge } from '../utils/jwt.js';
+import { signPayToken, signToken, tokenMaxAge } from '../utils/jwt.js';
+import { createPayment, getPaymentSettings, publicPayment } from '../services/paymentService.js';
 import { fail } from '../utils/httpError.js';
 import { canSignIn, statusError } from '../utils/access.js';
 
@@ -18,12 +19,18 @@ export function authController({ db, config, notify }) {
     /** Ачык каттоо: дайыма role = 'user', status = 'pending' (базанын демейки маанилери; башка талаалар схемада жок, zod аларды алып салат).
         Токен берилбейт — админ кабыл алмайынча колдонуучу кире албайт. */
     async register(req, res) {
-      const { first_name, last_name, email, phone, password } = req.body;
+      const { first_name, last_name, email, phone, password, tariff } = req.body;
       if (await users.findByEmail(db, email)) fail(409, 'email_taken');
-      const user = await users.create(db, { email, phone, first_name, last_name, passwordHash: await hashPassword(password, config.bcryptRounds) })
-        .catch((e) => (e.code === '23505' ? fail(409, 'email_taken') : Promise.reject(e)));
+      const passwordHash = await hashPassword(password, config.bcryptRounds);
+      const s = await getPaymentSettings(db);
+      const { user, payment } = await db.tx(async (q) => {
+        const u = await users.create(q, { email, phone, first_name, last_name, passwordHash })
+          .catch((e) => (e.code === '23505' ? fail(409, 'email_taken') : Promise.reject(e)));
+        return { user: u, payment: await createPayment(q, s, u.id, tariff) };
+      });
       notify?.newRequest(user); // күтүлбөйт: Telegram иштебесе да каттоо бүтөт
-      res.status(201).json({ status: user.access_status, user: users.publicUser(user) });
+      // Кадимки сессия жок; төлөм баракчасы үчүн гана токен (scope: 'pay')
+      res.status(201).json({ status: user.access_status, user: users.publicUser(user), payment: publicPayment(payment, s), payment_token: signPayToken(user, config) });
     },
     async login(req, res) {
       const { email, password, remember = true } = req.body;
@@ -31,7 +38,8 @@ export function authController({ db, config, notify }) {
       const ok = await checkPassword(password, user?.password_hash ?? DUMMY_HASH);
       if (!user || !ok) fail(401, 'bad_login');
       // Пароль туура, бирок өтүнүч кабыл алына элек / четке кагылган / бөгөттөлгөн — токен берилбейт
-      if (!canSignIn(user)) fail(403, statusError(user));
+      // Уруксат күткөн окуучу төлөм баракчасына гана өтө алат (төлөм токени менен)
+      if (!canSignIn(user)) fail(403, statusError(user), user.access_status === 'pending' && user.role === 'user' ? { payment_token: signPayToken(user, config) } : undefined);
       await users.touchLogin(db, user.id);
       res.json(session(res, user, remember));
     },

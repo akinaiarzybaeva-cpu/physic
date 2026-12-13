@@ -13,7 +13,7 @@ export function createAuth({ db, config }) {
   /** Токен туура жана колдонуучу бар болсо — колдонуучу, болбосо null. */
   async function userFromToken(token) {
     const p = token && verifyToken(token, config);
-    if (!p) return null;
+    if (!p || p.scope) return null; // төлөм токени (scope: 'pay') сессия эмес
     const u = await users.findById(db, p.sub).catch(() => null);
     return u && u.token_version === p.tv ? u : null;
   }

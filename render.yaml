@@ -24,7 +24,13 @@ services:
         sync: false
       - key: ADMIN_PASSWORD   # кеминде 12 белги, тамга жана сан; GitHub'га жазылбайт
         sync: false
-      - key: ANTHROPIC_API_KEY  # милдеттүү эмес: AI жардамчы үчүн
+      - key: GEMINI_API_KEY     # AI мугалим үчүн (Google AI Studio); GitHub'га жазылбайт
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: ANTHROPIC_API_KEY  # милдеттүү эмес: Gemini жок болсо запас
         sync: false
       - key: AI_DAILY_LIMIT
         value: "30"
+      - key: AI_PRO_DAILY_LIMIT
+        value: "150"

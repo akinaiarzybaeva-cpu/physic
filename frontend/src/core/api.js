@@ -42,11 +42,19 @@ const ERRORS = {
   ai_busy: t('AI азыр бош эмес. Бир аздан кийин кайра сура.'),
   ai_limit: t('Бүгүнкү суроолордун чеги бүттү. Эртең кайра кел!'),
   ai_failed: t('AI жооп бере алган жок. Кайра аракет кыл.'),
+  ai_disabled: t('AI мугалимди администратор убактылуу өчүрүп койгон.'),
+  ai_pro: t('Бул мүмкүнчүлүк AI Pro тарифинде гана ачык.'),
+  ai_model: t('AI модели табылган жок. Администратор GEMINI_MODEL жөндөөсүн текшерсин.'),
+  ai_blocked: t('AI бул суроого жооп берген жок. Физика боюнча башкача сурап көр.'),
+  payment_locked: t('Төлөм текшерилип жатат же тастыкталган, аны азыр өзгөртүүгө болбойт.'),
+  user_blocked: t('Колдонуучу бөгөттөлгөн. Адегенде ага кайра уруксат бериңиз.'),
+  ai_slow_down: t('Өтө тез суроо берип жатасың. Бир мүнөт күтүп, кайра сура.'),
 };
 export const errorText = (code) => ERRORS[code] ?? t('Бир нерсе туура эмес болду. Кайра аракет кыл.');
 
 export class AppError extends Error {
-  constructor(code) { super(errorText(code)); this.code = code; }
+  /** data: сервердин жообунун калганы (мис. уруксат күткөн окуучуга payment_token). */
+  constructor(code, data) { super(errorText(code)); this.code = code; this.data = data ?? {}; }
   /** Каалаган катадан: AppError өзү, браузердин тармак катасы же белгисиз ката. */
   static from(e) {
     if (e instanceof AppError) return e;

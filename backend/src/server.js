@@ -30,7 +30,7 @@ const server = createApp({ db, config, ai }).listen(config.port, () => {
   console.log(`ФизОюн API: http://localhost:${config.port}/api`);
   console.log(config.frontendDist ? `Сайт: http://localhost:${config.port} (${config.frontendDist})` : 'Сайт: frontend өзүнчө иштейт (cd frontend && npm run dev → http://localhost:5173)');
   console.log(`CORS: ${config.clientUrls.join(', ')}`);
-  console.log(ai.ready ? 'AI жардамчы: туташкан' : 'AI жардамчы: туташкан эмес (.env файлына ANTHROPIC_API_KEY жаз)');
+  console.log(ai.ready ? `AI мугалим: ${ai.provider} (${ai.model})` : 'AI мугалим: туташкан эмес (.env файлына GEMINI_API_KEY жаз)');
   if (!config.production && !process.env.JWT_SECRET) console.log('Эскертүү: JWT_SECRET жок, иштеп чыгуу ачкычы колдонулууда. Production үчүн .env файлына жаз.');
 });
 const stop = () => server.close(() => db.close().then(() => process.exit(0)));

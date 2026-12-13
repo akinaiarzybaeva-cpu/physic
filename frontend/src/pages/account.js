@@ -15,6 +15,9 @@ import { GAMES } from '../data/games.js';
 import { LABS, SIMS } from '../data/labs.js';
 import { MEDALS } from '../core/goals.js';
 import { when } from './me.js';
+import { payBadge } from './payment.js';
+import { money, tariffName } from '../core/tariffs.js';
+import * as payApi from '../services/paymentService.js';
 
 export const STATUS = () => ({
   pending: [t('Текшерүүдө'), 'wait'], approved: [t('Кабыл алынган'), 'ok'], rejected: [t('Четке кагылган'), 'bad'], blocked: [t('Бөгөттөлгөн'), 'bad'],
@@ -56,6 +59,7 @@ export function mountAccount(root) {
     const st = stateOf(u);
     const R = ROLES();
     root.innerHTML = `<section class="sec ptop">${avatar(u)}<div class="pinfo"><h1 class="ltitle" style="margin:0">${fullName(u)}</h1><p class="sub" style="margin:4px 0">${esc(u.email)}${u.phone ? ` · ${esc(u.phone)}` : ''}</p><p style="margin:0"><span class="badge role">${R[u.role]}</span> ${u.role === 'user' ? badge(u.status) : ''}</p></div><button class="chip" data-ref="out">${icon('LogOut', 18)} ${t('Чыгуу')}</button><div class="fb" data-ref="outfb" role="alert"></div></section>
+${u.role === 'user' ? '<section class="sec" data-ref="pay" hidden></section>' : ''}
 ${st === 'teacher' || st === 'admin' ? `<section class="sec"><h2>${t('Панелдер')}</h2><div class="row"><a class="btn y" href="#teacher">${icon('GraduationCap', 20)} ${t('Мугалимдин кабинети')}</a>${st === 'admin' ? `<a class="btn" href="#admin">${icon('ShieldCheck', 20)} ${t('Администратордун панели')}</a>` : ''}</div></section>` : ''}
 <section class="sec"><h2>${t('Менин прогрессим')}</h2><div data-ref="res"><p class="sub">${t('Жүктөлүүдө…')}</p></div><a class="hl" href="#me">${t('Деңгээл, күндүк тапшырмалар жана рейтинг')} →</a></section>
 ${u.access ? `<section class="sec"><h2>${t('Мугалимдин тапшырмалары')}</h2><div data-ref="tasks"><p class="sub">${t('Жүктөлүүдө…')}</p></div><div data-ref="test"></div></section>
@@ -95,6 +99,15 @@ ${u.access ? `<section class="sec"><h2>${t('Мугалимдин тапшырм�
       f.reset();
       return t('Пароль сакталды.');
     });
+    // Төлөмдүн абалы (катталууда төлөгөн окуучулар үчүн)
+    if (ref('pay')) {
+      payApi.me().then(({ payment: p }) => {
+        if (!p) return;
+        const box = ref('pay');
+        box.hidden = false;
+        box.innerHTML = `<h2>${t('Төлөм')}</h2><p>${payBadge(p.status)} · ${t('Тариф')}: <b>${tariffName(p.tariff)}</b> · ${t('Сумма')}: <b>${money(p.amount, p.currency)}</b></p>${p.status === 'rejected' && p.reason ? `<p class="sub">${t('Себеби')}: ${esc(p.reason)}</p>` : ''}${p.status !== 'confirmed' ? `<a class="btn y" href="#payment">${t('Төлөм баракчасы')}</a>` : ''}`;
+      }).catch(() => {});
+    }
     try { await account.flush(); ref('res').innerHTML = resultsHtml(await progressApi.myResults()); } catch (e) { ref('res').innerHTML = `<p class="sub">${AppError.from(e).message}</p>`; }
     if (u.access) { tasks(ref('tasks'), ref('test')); materials(ref('mats')); }
   }

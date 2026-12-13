@@ -1,6 +1,6 @@
 /* users таблицасы. Сырткы дүйнөгө password_hash жана token_version эч качан чыкпайт: publicUser() аркылуу гана. */
 
-const COLS = 'id, email, phone, telegram_chat_id, password_hash, first_name, last_name, role, access_status, token_version, avatar_file, created_at, approved_at, last_login_at';
+const COLS = 'id, email, phone, telegram_chat_id, password_hash, first_name, last_name, role, access_status, ai_plan, token_version, avatar_file, created_at, approved_at, last_login_at';
 
 /** Браузерге берилүүчү профиль. */
 export function publicUser(u) {
@@ -8,6 +8,7 @@ export function publicUser(u) {
   return {
     id: u.id, email: u.email, phone: u.phone ?? null, first_name: u.first_name, last_name: u.last_name, role: u.role, status: u.access_status,
     access: u.role === 'teacher' || u.role === 'admin' || u.access_status === 'approved',
+    ai_plan: u.role === 'teacher' || u.role === 'admin' || u.ai_plan === 'pro' ? 'pro' : 'free',
     avatar_url: u.avatar_file ? `files/${u.avatar_file}` : null, created_at: u.created_at, approved_at: u.approved_at ?? null,
   };
 }
@@ -33,7 +34,7 @@ export const setAvatar = (db, id, fileId) => db.query('update users set avatar_f
 
 /** Админ үчүн тизме (пароль жок). */
 export async function list(db, { role } = {}) {
-  const r = await db.query(`select id, email, phone, first_name, last_name, role, access_status, avatar_file, created_at, approved_at, last_login_at
+  const r = await db.query(`select id, email, phone, first_name, last_name, role, access_status, ai_plan, avatar_file, created_at, approved_at, last_login_at
     from users ${role ? 'where role = $1' : ''} order by created_at desc`, role ? [role] : []);
   return r.rows.map((u) => ({ ...publicUser(u), last_login_at: u.last_login_at }));
 }

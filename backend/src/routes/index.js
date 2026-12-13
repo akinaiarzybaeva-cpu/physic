@@ -7,6 +7,7 @@ import { userRoutes } from './userRoutes.js';
 import { teacherRoutes } from './teacherRoutes.js';
 import { adminRoutes } from './adminRoutes.js';
 import { aiRoutes } from './aiRoutes.js';
+import { paymentRoutes } from './paymentRoutes.js';
 
 export function apiRoutes(ctx) {
   const r = Router();
@@ -22,5 +23,6 @@ export function apiRoutes(ctx) {
   r.use(teacherRoutes(ctx));
   r.use('/admin', adminRoutes(ctx));
   r.use('/ai', aiRoutes(ctx));
+  r.use('/payment', paymentRoutes(ctx));
   return r;
 }

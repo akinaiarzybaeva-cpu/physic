@@ -4,8 +4,11 @@
 import * as users from '../models/userModel.js';
 import { hashPassword, tempPassword } from '../utils/password.js';
 import { fail } from '../utils/httpError.js';
+import { getAiSettings, saveAiSettings } from '../services/aiSettings.js';
+import { AI_PLAN, findPayment, getPaymentSettings, savePaymentSettings } from '../services/paymentService.js';
+import { saveFile, sniffImage } from '../services/fileService.js';
 
-export function adminController({ db, config, notify }) {
+export function adminController({ db, config, notify, ai }) {
   /** Өзгөртүүгө боло турган колдонуучу (өзү эмес, админ эмес). */
   async function target(req) {
     if (req.params.id === req.user.id) fail(403, 'self');
@@ -65,6 +68,91 @@ export function adminController({ db, config, notify }) {
             updated_at = now()
           where id = $1 returning *`, [u.id, role, req.user.id]);
         await log(q, req, `role:${role}`);
+        return r.rows[0];
+      });
+      res.json({ user: users.publicUser(out) });
+    },
+    /** AI: жөндөөлөр, провайдер жана колдонуу статистикасы (суроолордун тексти сакталбайт — саны гана). */
+    async ai(req, res) {
+      const [settings, totals, byMode, top] = await Promise.all([
+        getAiSettings(db, config),
+        db.query(`select count(*) filter (where created_at >= current_date)::int as today,
+            count(*) filter (where created_at >= now() - interval '7 days')::int as week,
+            count(*)::int as total,
+            count(*) filter (where not ok and created_at >= now() - interval '7 days')::int as failed_week,
+            count(distinct user_id) filter (where created_at >= now() - interval '7 days')::int as users_week
+          from ai_events`),
+        db.query(`select mode, count(*)::int as n from ai_events where created_at >= now() - interval '7 days' group by mode order by n desc`),
+        db.query(`select u.id, trim(u.first_name || ' ' || u.last_name) as name, u.email, u.role, u.ai_plan,
+            count(*)::int as week, count(*) filter (where e.created_at >= current_date)::int as today, max(e.created_at) as last_at
+          from ai_events e join users u on u.id = e.user_id
+          where e.created_at >= now() - interval '7 days'
+          group by u.id order by week desc limit 30`),
+      ]);
+      res.json({ ready: ai.ready, provider: ai.provider, model: ai.model, settings, stats: { ...totals.rows[0], byMode: byMode.rows }, users: top.rows });
+    },
+    async saveAi(req, res) {
+      const settings = await saveAiSettings(db, config, req.body, req.user.id);
+      await db.query('insert into admin_logs (admin_id, target_user_id, action) values ($1, null, $2)', [req.user.id, `ai:settings ${settings.enabled ? 'on' : 'off'}`]);
+      res.json({ settings });
+    },
+    /** Төлөмдөр: акыркылары жогоруда, текшерүүнү күткөндөрү (чек жөнөтүлдү, текшерилүүдө) биринчи. */
+    async payments(req, res) {
+      const r = await db.query(`select p.user_id as id, p.tariff, p.amount, p.status, p.reason, p.receipt_sent_at, p.reviewed_at, p.updated_at,
+          u.first_name, u.last_name, u.email, u.phone, u.access_status, u.created_at
+        from payments p join users u on u.id = p.user_id
+        order by case p.status when 'receipt_sent' then 0 when 'reviewing' then 1 when 'awaiting' then 2 else 3 end, p.updated_at desc limit 500`);
+      const s = await getPaymentSettings(db);
+      res.json({ payments: r.rows, currency: s.currency });
+    },
+    /** Админ төлөмдү текшерет: reviewing → confirmed (аккаунт ачылат, тарифке жараша AI планы) же rejected (себеби окуучуга көрүнөт). */
+    async setPayment(req, res) {
+      const u = await target(req);
+      const { status, reason } = req.body;
+      const p = await findPayment(db, u.id) ?? fail(404, 'not_found');
+      if (status === 'confirmed' && u.access_status === 'blocked') fail(409, 'user_blocked');
+      await db.tx(async (q) => {
+        await q.query(`update payments set status = $2, reason = $3, reviewed_by = $4, reviewed_at = now(), updated_at = now() where user_id = $1`,
+          [u.id, status, status === 'rejected' ? reason : '', req.user.id]);
+        if (status === 'confirmed') {
+          await q.query("update users set access_status = 'approved', ai_plan = $2, updated_at = now() where id = $1", [u.id, AI_PLAN[p.tariff]]);
+        }
+        await log(q, req, `payment:${status}`);
+      });
+      res.json({ payment: await findPayment(db, u.id), user: users.publicUser(await users.findById(db, u.id)) });
+    },
+    async paymentSettings(req, res) {
+      res.json({ settings: await getPaymentSettings(db) });
+    },
+    async savePaymentSettings(req, res) {
+      const settings = await savePaymentSettings(db, req.body, req.user.id);
+      await db.query('insert into admin_logs (admin_id, target_user_id, action) values ($1, null, $2)', [req.user.id, 'payment:settings']);
+      res.json({ settings });
+    },
+    /** QR коддун сүрөтү: PNG/JPEG/WebP (файлдын башынан текшерилет), эскиси өчөт. */
+    async uploadQr(req, res) {
+      const f = req.file ?? fail(400, 'bad_image');
+      const mime = sniffImage(f.buffer);
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime)) fail(400, 'bad_image');
+      const old = (await getPaymentSettings(db)).qr;
+      const id = await db.tx(async (q) => saveFile(q, { ownerId: req.user.id, kind: 'payment_qr', file: f, mime }));
+      const settings = await savePaymentSettings(db, { qr: id }, req.user.id);
+      if (old) await db.query("delete from files where id = $1 and kind = 'payment_qr'", [old]);
+      await db.query('insert into admin_logs (admin_id, target_user_id, action) values ($1, null, $2)', [req.user.id, 'payment:qr']);
+      res.json({ settings });
+    },
+    async deleteQr(req, res) {
+      const old = (await getPaymentSettings(db)).qr;
+      const settings = await savePaymentSettings(db, { qr: null }, req.user.id);
+      if (old) await db.query("delete from files where id = $1 and kind = 'payment_qr'", [old]);
+      res.json({ settings });
+    },
+    /** Колдонуучунун AI тарифи: free же pro. */
+    async setAiPlan(req, res) {
+      const u = await target(req);
+      const out = await db.tx(async (q) => {
+        const r = await q.query('update users set ai_plan = $2, updated_at = now() where id = $1 returning *', [u.id, req.body.plan]);
+        await log(q, req, `ai_plan:${req.body.plan}`);
         return r.rows[0];
       });
       res.json({ user: users.publicUser(out) });
