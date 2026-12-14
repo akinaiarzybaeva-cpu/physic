@@ -30,11 +30,11 @@ export function adminController({ db, config, notify, ai }) {
         from users`);
       res.json(r.rows[0]);
     },
-    /** Колдонуучулар + алардын тарифи жана төлөмүнүн абалы (төлөмү жок болсо null). */
+    /** Колдонуучулар + алардын тарифи жана төлөмүнүн абалы (окуучуларда гана; мугалим жана админ төлөбөйт — null). */
     async users(req, res) {
-      const [list, pays] = await Promise.all([users.list(db), db.query('select user_id, tariff, status from payments')]);
+      const [list, pays] = await Promise.all([users.list(db), db.query("select p.user_id, p.tariff, p.status, p.waived from payments p join users u on u.id = p.user_id where u.role = 'user'")]);
       const byId = new Map(pays.rows.map((p) => [p.user_id, p]));
-      res.json({ users: list.map((u) => ({ ...u, tariff: byId.get(u.id)?.tariff ?? null, payment_status: byId.get(u.id)?.status ?? null })) });
+      res.json({ users: list.map((u) => ({ ...u, tariff: byId.get(u.id)?.tariff ?? null, payment_status: byId.get(u.id)?.status ?? null, payment_waived: !!byId.get(u.id)?.waived })) });
     },
     async logs(req, res) {
       const r = await db.query(`select l.id, l.action, l.created_at, l.admin_id, l.target_user_id,
@@ -48,6 +48,11 @@ export function adminController({ db, config, notify, ai }) {
       const u = await target(req);
       const { status } = req.body;
       const out = await db.tx(async (q) => {
+        // Төлөмсүз уруксат: окуучунун төлөмү «күтүлүүдө» бойдон калбасын — тастыкталган жана waived (админ өзү берген) деп белгиленет
+        if (status === 'approved' && u.role === 'user') {
+          await q.query(`update payments set status = 'confirmed', waived = true, reason = '', reviewed_by = $2, reviewed_at = now(), updated_at = now()
+            where user_id = $1 and status <> 'confirmed'`, [u.id, req.user.id]);
+        }
         const r = await q.query(`update users set access_status = $2,
             approved_at = case when $2 = 'approved' then now() else approved_at end,
             approved_by = case when $2 = 'approved' then $3::uuid else approved_by end,
@@ -101,9 +106,10 @@ export function adminController({ db, config, notify, ai }) {
     },
     /** Төлөмдөр: акыркылары жогоруда, текшерүүнү күткөндөрү (чек жөнөтүлдү, текшерилүүдө) биринчи. */
     async payments(req, res) {
-      const r = await db.query(`select p.user_id as id, p.tariff, p.amount, p.status, p.reason, p.receipt_sent_at, p.reviewed_at, p.updated_at,
+      const r = await db.query(`select p.user_id as id, p.tariff, p.amount, p.status, p.waived, p.reason, p.receipt_sent_at, p.reviewed_at, p.updated_at,
           u.first_name, u.last_name, u.email, u.phone, u.access_status, u.created_at
         from payments p join users u on u.id = p.user_id
+        where u.role = 'user'
         order by case p.status when 'receipt_sent' then 0 when 'reviewing' then 1 when 'awaiting' then 2 else 3 end, p.updated_at desc limit 500`);
       const s = await getPaymentSettings(db);
       res.json({ payments: r.rows, currency: s.currency });
@@ -115,8 +121,11 @@ export function adminController({ db, config, notify, ai }) {
       const { status, reason } = req.body;
       const p = await findPayment(db, u.id) ?? fail(404, 'not_found');
       if (status === 'confirmed' && u.access_status === 'blocked') fail(409, 'user_blocked');
+      // Тастыкталган төлөм өзгөрбөйт: болбосо төлөм «четке кагылды», бирок аккаунт ачык бойдон калат.
+      // Жасалма чек кийин билинсе, админ колдонуучуну бөгөттөйт (setAccess → blocked).
+      if (p.status === 'confirmed') fail(409, 'payment_locked');
       await db.tx(async (q) => {
-        await q.query(`update payments set status = $2, reason = $3, reviewed_by = $4, reviewed_at = now(), updated_at = now() where user_id = $1`,
+        await q.query(`update payments set status = $2, reason = $3, waived = false, reviewed_by = $4, reviewed_at = now(), updated_at = now() where user_id = $1`,
           [u.id, status, status === 'rejected' ? reason : '', req.user.id]);
         if (status === 'confirmed') {
           await q.query("update users set access_status = 'approved', approved_at = coalesce(approved_at, now()), updated_at = now() where id = $1", [u.id]);

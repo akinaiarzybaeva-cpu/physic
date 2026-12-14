@@ -11,7 +11,7 @@ import { TOPICS } from './data/topics.js';
 import { SECTIONS, lessonByN, lessonByTopic } from './data/lessons.js';
 import { LABS, SIMS } from './data/labs.js';
 import { GAMES } from './data/games.js';
-import { kyOnly, LANGS, lang, setLang, t } from './core/i18n.js';
+import { LANGS, lang, setLang, t } from './core/i18n.js';
 import { icon } from './core/icons.js';
 import { watchGoals } from './core/goals.js';
 import * as account from './core/account.js';
@@ -92,7 +92,6 @@ async function route() {
     } else if (r.slug) {
       const mod = await topicLoaders[`./topics/${r.slug}/index.js`]();
       mod.default.mount(view);
-      view.insertAdjacentHTML('afterbegin', kyOnly());
     } else if (r.lesson) {
       mountLesson(view, r.lesson);
     } else if (r.page) {
@@ -140,7 +139,7 @@ paintTheme();
 /* «Темалар» менюсу: даяр темалар + бардык темалардын тизмеси */
 const menu = document.getElementById('topics-menu');
 document.getElementById('topics-list').innerHTML = TOPICS.filter((topic) => topic.status === 'ready')
-  .map((topic) => `<a href="#topic/${topic.slug}"><b>${lessonByTopic(topic.slug)?.n ?? '▶'}</b>${topic.title}</a>`).join('')
+  .map((topic) => `<a href="#topic/${topic.slug}"><b>${lessonByTopic(topic.slug)?.n ?? '▶'}</b>${t(topic.title)}</a>`).join('')
   + '<a href="#home" data-go="temalar"><b>→</b>' + t('Бардык сабактар') + '</a>';
 menu.addEventListener('click', (e) => { if (e.target.closest('.menu-list a')) menu.open = false; });
 document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });

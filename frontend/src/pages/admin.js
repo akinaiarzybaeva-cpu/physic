@@ -18,6 +18,9 @@ import { DEFAULT_QR } from '../services/paymentService.js';
 import { money, tariffName } from '../core/tariffs.js';
 import { payBadge } from './payment.js';
 
+/** Админ төлөмсүз уруксат берген окуучу (акча келген эмес). */
+const WAIVED = () => `<span class="pbadge waived">${t('Төлөмсүз уруксат')}</span>`;
+
 /** Төлөмдөрдүн бөлүмдөрү: текшерүүнү күткөндөр (чек жөнөтүлдү, текшерилүүдө), төлөм күтүлүүдө, бүткөндөр, баары. */
 const PTABS = () => ({ check: t('Текшерүү керек'), awaiting: t('Төлөм күтүлүүдө'), done: t('Тастыкталган / четке кагылган'), all: t('Баары') });
 const PFIT = { check: (p) => ['receipt_sent', 'reviewing'].includes(p.status), awaiting: (p) => p.status === 'awaiting', done: (p) => ['confirmed', 'rejected'].includes(p.status), all: () => true };
@@ -85,7 +88,7 @@ export function mountAdmin(root) {
     const L = { email: 'Email', tariff: esc(t('Тариф')), amount: esc(t('Сумма')), date: esc(t('Катталган күнү')), status: esc(t('Абалы')) };
     ref('pays').innerHTML = list.length ? `<div class="scroll"><table class="tab ucards"><thead><tr><th>${t('Аты-жөнү')}</th><th>Email</th><th>${t('Тариф')}</th><th>${t('Сумма')}</th><th>${t('Катталган күнү')}</th><th>${t('Абалы')}</th><th></th></tr></thead><tbody>${list.map((p) => `<tr>
 <td class="uname">${esc(`${p.first_name} ${p.last_name}`.trim())}${p.phone ? `<br><a class="sub" href="tel:${esc(p.phone)}">${esc(p.phone)}</a>` : ''}</td><td>${esc(p.email)}</td><td data-l="${L.tariff}">${tariffName(p.tariff)}</td><td data-l="${L.amount}">${money(p.amount, currency)}</td>
-<td data-l="${L.date}">${when(p.created_at)}</td><td data-l="${L.status}">${payBadge(p.status)}${p.receipt_sent_at ? `<br><span class="sub small">${t('Чек')}: ${when(p.receipt_sent_at)}</span>` : ''}${p.status === 'rejected' && p.reason ? `<br><span class="sub small">${esc(p.reason)}</span>` : ''}${p.access_status !== 'approved' ? `<br><span class="sub small">${t('Аккаунт')}: ${badge(p.access_status)}</span>` : ''}</td>
+<td data-l="${L.date}">${when(p.created_at)}</td><td data-l="${L.status}">${p.waived ? WAIVED() : payBadge(p.status)}${p.receipt_sent_at ? `<br><span class="sub small">${t('Чек')}: ${when(p.receipt_sent_at)}</span>` : ''}${p.status === 'rejected' && p.reason ? `<br><span class="sub small">${esc(p.reason)}</span>` : ''}${p.access_status !== 'approved' ? `<br><span class="sub small">${t('Аккаунт')}: ${badge(p.access_status)}</span>` : ''}</td>
 <td class="acts">${payActions(p)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="sub">${t('Азырынча бош.')}</p>`;
   }
   function payActions(p) {
@@ -202,7 +205,7 @@ ${st.byMode.length ? `<p class="sub">${st.byMode.map((m) => `${MODE[m.mode] ?? e
     const full = tab === 'approved';
     // data-l: телефондо таблица карточкаларга айланганда талаанын аталышы (components.css, .ucards)
     const L = { phone: esc(t('Телефон')), role: esc(t('Ролу')), status: esc(t('Абалы')), date: esc(t('Катталган күнү')), pay: esc(t('Тариф / төлөм')) };
-    return `<div class="scroll"><table class="tab ucards"><thead><tr><th>${t('Аты-жөнү')}</th><th>Email</th><th>${t('Телефон')}</th><th>${t('Тариф / төлөм')}</th>${full ? `<th>${t('Ролу')}</th><th>${t('Абалы')}</th>` : ''}<th>${t('Катталган күнү')}</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td class="uname">${u.role === 'user' && u.status === 'approved' ? `<button class="lnk" data-open="${u.id}">${fullName(u)}</button>` : fullName(u)}</td><td>${esc(u.email)}</td><td data-l="${L.phone}">${u.phone ? `<a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>` : '—'}</td><td data-l="${L.pay}">${u.tariff ? `<b>${tariffName(u.tariff)}</b> ${payBadge(u.payment_status)}` : '—'}</td>${full ? `<td data-l="${L.role}">${ROLES()[u.role] ?? esc(u.role)}</td><td data-l="${L.status}">${u.role === 'user' ? badge(u.status) : '—'}</td>` : ''}<td data-l="${L.date}">${when(u.created_at)}</td><td class="acts">${actions(u)}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="scroll"><table class="tab ucards"><thead><tr><th>${t('Аты-жөнү')}</th><th>Email</th><th>${t('Телефон')}</th><th>${t('Тариф / төлөм')}</th>${full ? `<th>${t('Ролу')}</th><th>${t('Абалы')}</th>` : ''}<th>${t('Катталган күнү')}</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td class="uname">${u.role === 'user' && u.status === 'approved' ? `<button class="lnk" data-open="${u.id}">${fullName(u)}</button>` : fullName(u)}</td><td>${esc(u.email)}</td><td data-l="${L.phone}">${u.phone ? `<a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>` : '—'}</td><td data-l="${L.pay}">${u.tariff ? `<b>${tariffName(u.tariff)}</b> ${u.payment_waived ? WAIVED() : payBadge(u.payment_status)}` : '—'}</td>${full ? `<td data-l="${L.role}">${ROLES()[u.role] ?? esc(u.role)}</td><td data-l="${L.status}">${u.role === 'user' ? badge(u.status) : '—'}</td>` : ''}<td data-l="${L.date}">${when(u.created_at)}</td><td class="acts">${actions(u)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
   /** Колдонуучунун абалына жараша мүмкүн болгон аракеттер. Админдин өзү жана башка админдер өзгөрбөйт (сервер да текшерет). */

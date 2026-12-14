@@ -5,7 +5,9 @@
    4-раундда масса жана көлөм гана берилет: тыгыздыкты окуучу өзү эсептейт. */
 import * as progress from '../../core/progress.js';
 import { feedback } from '../../core/ui.js';
+import { decimal, lang } from '../../core/i18n.js';
 import { finishGame, XP_PER_CORRECT } from '../../core/topic.js';
+import { L } from './text.js';
 
 const WATER = 1000; // кг/м³
 
@@ -15,8 +17,8 @@ const SHELF_SLOTS = [130, 330]; // текчедеги буюмдардын бо�
 const TANK = { x0: 500, x1: 870, top: 60, bottom: 288, surface: 130 };
 const TANK_SLOTS = [605, 770]; // идиштеги буюмдардын борбору (x)
 
-const fmt2 = (x) => (Math.round(x * 100) / 100).toString().replace('.', ',');
-const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const fmt2 = (x) => decimal((Math.round(x * 100) / 100).toString());
+const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'en' ? ',' : ' ');
 
 /* Буюмдардын кол менен чийилген сүрөттөрү (сол жогорку бурчу — 0,0). */
 const SHAPES = {
@@ -31,25 +33,25 @@ const SHAPES = {
 
 /* Тыгыздыктар китептеги таблица боюнча (кг/м³). g: true — окуучуга г/см³ менен көрсөтүлөт. */
 const ITEMS = {
-  ice: { name: 'Муз кесеги', rho: 900 },
-  nail: { name: 'Темир мык', rho: 7800 },
-  log: { name: 'Чоң карагай бөрөнө', rho: 400, note: 'Бөрөнө чоң жана оор, бирок анын тыгыздыгы суунукунан аз.' },
-  ball: { name: 'Кичинекей темир шарик', rho: 7800, note: 'Шарик кичинекей жана жеңил, бирок анын тыгыздыгы суунукунан чоң. Чоң-кичинелиги эмес, тыгыздыгы маанилүү!' },
-  candle: { name: 'Парафин шам', rho: 900, g: true },
-  spoon: { name: 'Алюминий кашык', rho: 2700, g: true },
-  cube: { name: 'Белгисиз кубик', rho: 600, g: true },
+  ice: { name: L('Муз кесеги'), rho: 900 },
+  nail: { name: L('Темир мык'), rho: 7800 },
+  log: { name: L('Чоң карагай бөрөнө'), rho: 400, note: L('Бөрөнө чоң жана оор, бирок анын тыгыздыгы суунукунан аз.') },
+  ball: { name: L('Кичинекей темир шарик'), rho: 7800, note: L('Шарик кичинекей жана жеңил, бирок анын тыгыздыгы суунукунан чоң. Чоң-кичинелиги эмес, тыгыздыгы маанилүү!') },
+  candle: { name: L('Парафин шам'), rho: 900, g: true },
+  spoon: { name: L('Алюминий кашык'), rho: 2700, g: true },
+  cube: { name: L('Белгисиз кубик'), rho: 600, g: true },
 };
 
 const ROUNDS = [
-  { q: 'Адегенде божомолдо, анан буюмду сууга таштап текшер!', items: ['ice', 'nail'] },
-  { q: 'Бөрөнө чоң, шарик кичинекей. Кайсынысы чөгөт?', items: ['log', 'ball'] },
-  { q: 'Бул жолу тыгыздык г/см³ менен берилген. Суунуку — 1 г/см³.', items: ['candle', 'spoon'] },
-  { q: 'Белгисиз кубиктин массасы 120 г, көлөмү 200 см³.', items: ['cube'], calc: { m: 120, V: 200 } },
+  { q: L('Адегенде божомолдо, анан буюмду сууга таштап текшер!'), items: ['ice', 'nail'] },
+  { q: L('Бөрөнө чоң, шарик кичинекей. Кайсынысы чөгөт?'), items: ['log', 'ball'] },
+  { q: L('Бул жолу тыгыздык г/см³ менен берилген. Суунуку — 1 г/см³.'), items: ['candle', 'spoon'] },
+  { q: L('Белгисиз кубиктин массасы 120 г, көлөмү 200 см³.'), items: ['cube'], calc: { m: 120, V: 200 } },
 ];
 
 export function mountGame(sec, { slug }) {
-  sec.innerHTML = `<div class="gtop"><h2 style="margin:0">2. Оюн: Чөгөт же калкыйт?</h2><div class="dots"></div></div>
-<div class="track"><svg viewBox="0 0 900 300" aria-label="Сол жакта буюмдар коюлган текче, оң жакта суу куюлган идиш"></svg></div>
+  sec.innerHTML = `<div class="gtop"><h2 style="margin:0">2. ${L('Оюн')}: ${L('Чөгөт же калкыйт?')}</h2><div class="dots"></div></div>
+<div class="track"><svg viewBox="0 0 900 300" aria-label="${L('Сол жакта буюмдар коюлган текче, оң жакта суу куюлган идиш')}"></svg></div>
 <div class="gbox"></div>`;
   const stage = sec.querySelector('.track svg');
   const gbox = sec.querySelector('.gbox');
@@ -64,8 +66,8 @@ export function mountGame(sec, { slug }) {
   let calcKnown = true; // 4-раундда тыгыздык эсептелгенге чейин false
 
   const densText = (it) => (!calcKnown && it.key === 'cube') ? '?'
-    : it.g ? fmt2(it.rho / 1000) + ' г/см³' : thousands(it.rho) + ' кг/м³';
-  const waterText = (it) => (it.g ? '1 г/см³' : '1 000 кг/м³');
+    : it.g ? `${fmt2(it.rho / 1000)} ${L('г/см³')}` : `${thousands(it.rho)} ${L('кг/м³')}`;
+  const waterText = (it) => (it.g ? L('1 г/см³') : L('1 000 кг/м³'));
 
   /* ---------- сахна ---------- */
   function home(it) { it.x = SHELF_SLOTS[it.slot] - it.w / 2; it.y = SHELF_Y - it.h; }
@@ -78,16 +80,16 @@ export function mountGame(sec, { slug }) {
 
   function render() {
     const cx = (TANK.x0 + TANK.x1) / 2;
-    let s = `<text x="24" y="40" font-family="Caveat" font-weight="700" font-size="26" fill="currentColor">Текче</text>`
+    let s = `<text x="24" y="40" font-family="Caveat" font-weight="700" font-size="26" fill="currentColor">${L('Текче')}</text>`
       + `<line x1="20" y1="${SHELF_Y}" x2="440" y2="${SHELF_Y}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`
-      + `<text x="${cx}" y="${TANK.top - 14}" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="24" fill="currentColor">Суу: ρ = 1 000 кг/м³ = 1 г/см³</text>`;
+      + `<text x="${cx}" y="${TANK.top - 14}" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="24" fill="currentColor">${L('Суу: ρ = 1 000 кг/м³ = 1 г/см³')}</text>`;
     items.forEach((it, i) => {
       s += `<g data-i="${i}"${it.ready ? ' class="drag"' : ''} transform="translate(${it.x} ${it.y})">${SHAPES[it.key].svg}`
         + (it.ready ? `<rect class="pulse" x="-7" y="-7" width="${it.w + 14}" height="${it.h + 14}" rx="8" fill="none" stroke="#c8102e" stroke-width="2.5" stroke-dasharray="6 5"/>` : '')
         + '</g>';
       if (it.where === 'shelf') {
         const sx = SHELF_SLOTS[it.slot];
-        const line2 = (!calcKnown && it.key === 'cube') ? 'm = 120 г, V = 200 см³' : 'ρ = ' + densText(it);
+        const line2 = (!calcKnown && it.key === 'cube') ? L('m = 120 г, V = 200 см³') : 'ρ = ' + densText(it);
         s += `<text x="${sx}" y="270" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="20" fill="currentColor">${it.name}</text>`
           + `<text x="${sx}" y="291" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="20" fill="var(--red)">${line2}</text>`;
       }
@@ -194,8 +196,8 @@ export function mountGame(sec, { slug }) {
     const r = ROUNDS[ri];
     const { m, V } = r.calc;
     const ans = m / V;
-    gbox.innerHTML = `<p class="q">${ri + 1}-раунд. ${r.q} Адегенде анын тыгыздыгын эсепте.</p>`
-      + `<form class="inrow"><label for="${slug}-rho">ρ =</label><input id="${slug}-rho" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="?"><span>г/см³</span><button class="btn y">Текшерүү</button></form><div class="fb"></div>`;
+    gbox.innerHTML = `<p class="q">${L('{n}-раунд.', { n: ri + 1 })} ${r.q} ${L('Адегенде анын тыгыздыгын эсепте.')}</p>`
+      + `<form class="inrow"><label for="${slug}-rho">ρ =</label><input id="${slug}-rho" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="?"><span>${L('г/см³')}</span><button class="btn y">${L('Текшерүү')}</button></form><div class="fb"></div>`;
     const form = gbox.querySelector('form');
     const input = gbox.querySelector('input');
     const fbBox = gbox.querySelector('.fb');
@@ -203,23 +205,23 @@ export function mountGame(sec, { slug }) {
     form.onsubmit = (e) => {
       e.preventDefault();
       const v = parseFloat(input.value.trim().replace(',', '.'));
-      if (isNaN(v)) return feedback(fbBox, false, 'Санды жаз, мисалы: 2,5');
+      if (isNaN(v)) return feedback(fbBox, false, L('Санды жаз, мисалы: 2,5'));
       if (Math.abs(v - ans) < 0.001) {
         progress.addXP(XP_PER_CORRECT);
         calcKnown = true;
         input.disabled = true;
         form.querySelector('button').disabled = true;
         render();
-        feedback(fbBox, true, `Туура! ρ = ${m} г : ${V} см³ = <b>${fmt2(ans)} г/см³</b> (= ${thousands(ans * 1000)} кг/м³).`, { label: 'Эми божомолдо →', onClick: askPredict });
+        feedback(fbBox, true, L('Туура! ρ = {m} г : {V} см³ = <b>{r} г/см³</b> (= {k} кг/м³).', { m, V, r: fmt2(ans), k: thousands(ans * 1000) }), { label: L('Эми божомолдо →'), onClick: askPredict });
       } else if (Math.abs(v - ans * 1000) < 0.5) {
         // Туура сан, бирок башка бирдикте — ката деп эсептебейбиз
-        feedback(fbBox, false, `${thousands(ans * 1000)} кг/м³ — бул да туура! Бирок бул жерде жоопту г/см³ менен жаз: ${thousands(ans * 1000)} кг/м³ = ${fmt2(ans)} г/см³.`);
+        feedback(fbBox, false, L('{k} кг/м³ — бул да туура! Бирок бул жерде жоопту г/см³ менен жаз: {k} кг/м³ = {r} г/см³.', { k: thousands(ans * 1000), r: fmt2(ans) }));
       } else {
         tries++;
         mist++;
         feedback(fbBox, false, tries < 2
-          ? 'Азырынча туура эмес. Кеңеш: ρ = m / V — массаны көлөмгө бөл.'
-          : `Эсепте: ${m} : ${V}. Масса көлөмдөн кичине, ошондуктан жооп 1ден кичине болот.`);
+          ? L('Азырынча туура эмес. Кеңеш: ρ = m / V — массаны көлөмгө бөл.')
+          : L('Эсепте: {m} : {V}. Масса көлөмдөн кичине, ошондуктан жооп 1ден кичине болот.', { m, V }));
       }
     };
   }
@@ -228,16 +230,16 @@ export function mountGame(sec, { slug }) {
   function askPredict() {
     const r = ROUNDS[ri];
     const it = items[idx];
-    gbox.innerHTML = `<p class="q">${ri + 1}-раунд. ${r.q}</p>`
-      + `<p style="margin:0 0 12px"><b>${it.name}</b>: ρ = ${densText(it)}. Сууга салсак эмне болот?</p>`
-      + `<div class="opts"><button class="opt" data-p="sink">⬇ Чөгөт</button><button class="opt" data-p="float">⬆ Калкыйт</button></div>`
+    gbox.innerHTML = `<p class="q">${L('{n}-раунд.', { n: ri + 1 })} ${r.q}</p>`
+      + `<p style="margin:0 0 12px"><b>${it.name}</b>: ρ = ${densText(it)}. ${L('Сууга салсак эмне болот?')}</p>`
+      + `<div class="opts"><button class="opt" data-p="sink">⬇ ${L('Чөгөт')}</button><button class="opt" data-p="float">⬆ ${L('Калкыйт')}</button></div>`
       + `<div data-ref="dropRow"></div><div class="fb"></div>`;
     const opts = gbox.querySelectorAll('.opt');
     opts.forEach((b) => (b.onclick = () => {
       it.pred = b.dataset.p;
       opts.forEach((o) => (o.disabled = true));
       b.classList.add('pick');
-      gbox.querySelector('[data-ref="dropRow"]').innerHTML = `<div class="row" style="margin-top:14px"><span>Эми буюмду сууга сүйрөп таш, же:</span><button class="btn y" data-ref="drop">💧 Сууга таштоо</button></div>`;
+      gbox.querySelector('[data-ref="dropRow"]').innerHTML = `<div class="row" style="margin-top:14px"><span>${L('Эми буюмду сууга сүйрөп таш, же:')}</span><button class="btn y" data-ref="drop">💧 ${L('Сууга таштоо')}</button></div>`;
       gbox.querySelector('[data-ref="drop"]').onclick = () => drop(it);
       it.ready = true;
       stage.style.touchAction = 'none'; // сүйрөп жатканда бет жылбасын
@@ -256,10 +258,11 @@ export function mountGame(sec, { slug }) {
       if (o.dataset.p === (sinks ? 'sink' : 'float')) o.classList.add('good');
       else if (o.dataset.p === it.pred) o.classList.add('bad');
     });
-    let html = `<b>${ok ? 'Туура!' : 'Туура эмес.'}</b> ${it.name}: ${densText(it)} — суунукунан (${waterText(it)}) ${sinks ? 'чоң' : 'кичине'}, ошондуктан <b>${sinks ? 'чөгөт' : 'калкыйт'}</b>.`;
-    if (!sinks) html += ` Анын ${Math.round((it.rho / WATER) * 100)}% бөлүгү суунун астында турат.`;
+    const v = { name: it.name, d: densText(it), w: waterText(it) };
+    let html = `<b>${ok ? L('Туура!') : L('Туура эмес.')}</b> ${sinks ? L('{name}: {d} — суунукунан ({w}) чоң, ошондуктан <b>чөгөт</b>.', v) : L('{name}: {d} — суунукунан ({w}) кичине, ошондуктан <b>калкыйт</b>.', v)}`;
+    if (!sinks) html += ` ${L('Анын {p}% бөлүгү суунун астында турат.', { p: Math.round((it.rho / WATER) * 100) })}`;
     if (it.note) html += ' ' + it.note;
-    const label = idx < items.length - 1 ? 'Кийинки буюм →' : ri < ROUNDS.length - 1 ? 'Кийинки раунд →' : 'Жыйынтык →';
+    const label = idx < items.length - 1 ? L('Кийинки буюм →') : ri < ROUNDS.length - 1 ? L('Кийинки раунд →') : L('Жыйынтык →');
     feedback(gbox.querySelector('.fb'), ok, html, {
       label,
       onClick: () => {
@@ -276,8 +279,8 @@ export function mountGame(sec, { slug }) {
     finishGame(gbox, {
       slug,
       mistakes: mist,
-      title: 'Бардык буюмдар сыналды!',
-      perfectMsg: 'Мыкты! Сен тыгыздыкты суунуку менен так салыштырасың.',
+      title: L('Бардык буюмдар сыналды!'),
+      perfectMsg: L('Мыкты! Сен тыгыздыкты суунуку менен так салыштырасың.'),
       onAgain: () => { ri = 0; mist = 0; startRound(); },
     });
   }

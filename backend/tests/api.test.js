@@ -687,3 +687,59 @@ test('төлөм: STANDARD 500 сом, каттоо → QR → WhatsApp → ад
   await s.call('DELETE', '/api/admin/payment-settings/qr', { token: admin.token });
   assert.equal((await s.call('GET', `/api/${cfg.qr}`)).status, 404);
 });
+
+test('төлөм: тастыкталган төлөм өзгөрбөйт; «Колдонуучулар» бөлүмүнөн төлөмсүз уруксат — «Төлөмсүз уруксат» болуп белгиленет', async () => {
+  const admin = await s.user({ role: 'admin' });
+  const reg = async (tag) => (await s.call('POST', '/api/auth/register', { body: { first_name: 'Төлөм', last_name: tag, email: `pay.${tag}.${Date.now()}@example.com`, phone: '+996700111222', password: 'secret-pass-1' } })).body.user;
+  // 1) тастыкталган төлөмдү четке кагууга же кайра текшерүүгө болбойт, аккаунт ачык бойдон калат
+  const a = await reg('a');
+  assert.equal((await s.call('PATCH', `/api/admin/payments/${a.id}`, { token: admin.token, body: { status: 'confirmed' } })).status, 200);
+  for (const status of ['rejected', 'reviewing']) {
+    const r = await s.call('PATCH', `/api/admin/payments/${a.id}`, { token: admin.token, body: { status, reason: 'Чек жасалма' } });
+    assert.deepEqual([r.status, r.body.error], [409, 'payment_locked']);
+  }
+  const pa = (await s.db.query('select p.status, p.waived, u.access_status from payments p join users u on u.id = p.user_id where p.user_id = $1', [a.id])).rows[0];
+  assert.deepEqual(pa, { status: 'confirmed', waived: false, access_status: 'approved' });
+  // жасалма чек кийин билинсе — бөгөттөө иштейт
+  assert.equal((await s.call('PATCH', `/api/admin/users/${a.id}/access`, { token: admin.token, body: { status: 'blocked' } })).body.user.status, 'blocked');
+  // 2) админ «Кабыл алуу» менен төлөмсүз уруксат берсе — төлөм тастыкталган жана waived
+  const b = await reg('b');
+  assert.equal((await s.call('PATCH', `/api/admin/users/${b.id}/access`, { token: admin.token, body: { status: 'approved' } })).status, 200);
+  const listed = (await s.call('GET', '/api/admin/users', { token: admin.token })).body.users.find((x) => x.id === b.id);
+  assert.deepEqual([listed.payment_status, listed.payment_waived], ['confirmed', true]);
+  const pays = (await s.call('GET', '/api/admin/payments', { token: admin.token })).body.payments;
+  assert.deepEqual([pays.find((x) => x.id === b.id).waived, pays.find((x) => x.id === a.id).waived], [true, false]);
+  // окуучунун өзүнүн төлөм баракчасында — тастыкталган
+  const login = await s.call('POST', '/api/auth/login', { body: { email: listed.email, password: 'secret-pass-1' } });
+  assert.equal((await s.call('GET', '/api/payment/me', { token: login.body.token })).body.payment.status, 'confirmed');
+  // 3) уруксат четке кагылып, кайра берилсе да, тастыкталган (акчалуу) төлөм waived болуп калбайт
+  const c = await reg('c');
+  await s.call('PATCH', `/api/admin/payments/${c.id}`, { token: admin.token, body: { status: 'confirmed' } });
+  await s.call('PATCH', `/api/admin/users/${c.id}/access`, { token: admin.token, body: { status: 'blocked' } });
+  await s.call('PATCH', `/api/admin/users/${c.id}/access`, { token: admin.token, body: { status: 'approved' } });
+  assert.equal((await s.db.query('select waived from payments where user_id = $1', [c.id])).rows[0].waived, false);
+  // 4) мугалим болуп калган колдонуучунун эски төлөмү админде «күтүлүүдө» болуп көрүнбөйт
+  const d = await reg('d');
+  await s.call('PATCH', `/api/admin/users/${d.id}/role`, { token: admin.token, body: { role: 'teacher' } });
+  const td = (await s.call('GET', '/api/admin/users', { token: admin.token })).body.users.find((x) => x.id === d.id);
+  assert.deepEqual([td.tariff, td.payment_status], [null, null]);
+  assert.equal((await s.call('GET', '/api/admin/payments', { token: admin.token })).body.payments.some((x) => x.id === d.id), false);
+});
+
+test('кирүүнүн чеги: бир IP дарегинен бүт класс кире алат; бир аккаунтка туура эмес пароль 10 жолудан кийин токтотулат', async () => {
+  const t = await startTestServer({ limits: {} }); // демейки чектер (production'догудай)
+  try {
+    // 25 окуучу бир IP'ден катталып, кирет (мурда 20-аракеттен кийин баары бөгөттөлчү)
+    const kids = [];
+    for (let i = 0; i < 25; i++) kids.push(await t.user());
+    for (const k of kids) assert.equal((await t.call('POST', '/api/auth/login', { body: { email: k.email, password: k.password } })).status, 200);
+    // бир аккаунтка паролду тандоо: 10 туура эмес аракеттен кийин 429
+    const v = kids[0];
+    for (let i = 0; i < 10; i++) assert.equal((await t.call('POST', '/api/auth/login', { body: { email: v.email, password: 'wrong-pass-' + i } })).status, 401);
+    assert.equal((await t.call('POST', '/api/auth/login', { body: { email: v.email, password: v.password } })).body.error, 'too_many');
+    // ал эми классташы ошол эле IP'ден кире берет
+    assert.equal((await t.call('POST', '/api/auth/login', { body: { email: kids[1].email, password: kids[1].password } })).status, 200);
+    // email'дин чоң-кичине тамгасы же боштугу чекти айланып өтпөйт
+    assert.equal((await t.call('POST', '/api/auth/login', { body: { email: `  ${v.email.toUpperCase()} `, password: 'x' } })).body.error, 'too_many');
+  } finally { await t.close(); }
+});

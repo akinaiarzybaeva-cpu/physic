@@ -32,6 +32,12 @@
 .aihist summary { list-style: none; display: inline-flex; align-items: center; }
 .aihist summary::-webkit-details-marker { display: none; }
 .aihist ul { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: min(320px, 80vw); max-height: 320px; overflow-y: auto; margin: 0; padding: 8px; list-style: none; background: var(--card); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 3px 4px 0 var(--ink); }
+/* Телефондо «Тарых» баскычы оң жакка түшүп калат: тизме баскычка эмес, бүт тилкеге байланып ачылат (экрандан чыкпайт) */
+@media (max-width: 600px) {
+  .aitools { position: relative; }
+  .aihist { position: static; }
+  .aihist ul { left: 0; right: 0; width: auto; }
+}
 .aihist li { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1.5px dashed var(--grid); }
 .aihist li .lnk { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aidel { border: 0; background: none; color: var(--soft); cursor: pointer; min-width: 32px; min-height: 32px; border-radius: 8px; }

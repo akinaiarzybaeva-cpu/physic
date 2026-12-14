@@ -5,6 +5,7 @@
 import * as progress from '../../core/progress.js';
 import { fmt, feedback, slider } from '../../core/ui.js';
 import { finishGame, XP_PER_CORRECT } from '../../core/topic.js';
+import { L } from './text.js';
 
 const G = 10;              // оюнда эсептөө жеңил болсун деп g = 10 Н/кг (тапшырмада ачык жазылган)
 const TOP = 26;            // шыптын бийиктиги (viewBox 0 0 900 300)
@@ -24,8 +25,8 @@ function springPath(cx, len, w = 18, n = 8) {
 }
 
 export function mountGame(sec, { slug }) {
-  sec.innerHTML = `<div class="gtop"><h2 style="margin:0">2. Оюн: Пружина мастери</h2><div class="dots"></div></div>
-<div class="track"><svg viewBox="0 0 900 300" aria-label="Шыпка илинген пружина, жүк жана сантиметр сызгычы"></svg></div>
+  sec.innerHTML = `<div class="gtop"><h2 style="margin:0">2. ${L('Оюн')}: ${L('Пружина мастери')}</h2><div class="dots"></div></div>
+<div class="track"><svg viewBox="0 0 900 300" aria-label="${L('Шыпка илинген пружина, жүк жана сантиметр сызгычы')}"></svg></div>
 <div class="gbox"></div>`;
   const stage = sec.querySelector('.track svg');
   const gbox = sec.querySelector('.gbox');
@@ -51,10 +52,10 @@ export function mountGame(sec, { slug }) {
       s += `<line x1="${rulerX}" y1="${y}" x2="${rulerX + (cm % 2 ? 8 : 14)}" y2="${y}" stroke="currentColor" stroke-width="1.5"/>`;
       if (cm % 2 === 0) s += `<text x="${rulerX + 30}" y="${y + 4}" text-anchor="end" font-family="Rubik" font-size="11" fill="currentColor">${cm}</text>`;
     }
-    s += `<text x="${rulerX + 17}" y="${ZERO - 14}" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="20" fill="currentColor">см</text>`;
+    s += `<text x="${rulerX + 17}" y="${ZERO - 14}" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="20" fill="currentColor">${L('см')}</text>`;
     if (target != null) {
       const y = ZERO + target * S;
-      s += `<line x1="${rulerX - 6}" y1="${y}" x2="${rulerX + 40}" y2="${y}" stroke="var(--red)" stroke-width="3"/><text x="${rulerX + 46}" y="${y + 7}" font-family="Caveat" font-weight="700" font-size="24" fill="var(--red)">🎯 ${fmt(target)} см</text>`;
+      s += `<line x1="${rulerX - 6}" y1="${y}" x2="${rulerX + 40}" y2="${y}" stroke="var(--red)" stroke-width="3"/><text x="${rulerX + 46}" y="${y + 7}" font-family="Caveat" font-weight="700" font-size="24" fill="var(--red)">🎯 ${fmt(target)} ${L('см')}</text>`;
     }
     // Пружиналар жана жүктөр
     springs.forEach((p) => {
@@ -66,7 +67,7 @@ export function mountGame(sec, { slug }) {
       s += `<rect x="${p.cx - 28}" y="${end + 8}" width="56" height="40" rx="5" fill="${p.col || '#c8102e'}" stroke="#1d2b4f" stroke-width="2.5"/>`;
       s += `<text x="${p.cx}" y="${end + 34}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="17" fill="${p.col === '#ffd84d' ? '#1d2b4f' : '#fff'}">${p.load}</text>`;
       if (p.name) s += `<text x="${p.cx - 34}" y="${ZERO - 24}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="30" fill="currentColor">${p.name}</text>`;
-      if (p.k) s += `<text x="${p.cx + (p.cx < rulerX ? -34 : 34)}" y="${ZERO + 4}" text-anchor="${p.cx < rulerX ? 'end' : 'start'}" font-family="Caveat" font-weight="700" font-size="22" fill="currentColor">k = ${p.k} Н/м</text>`;
+      if (p.k) s += `<text x="${p.cx + (p.cx < rulerX ? -34 : 34)}" y="${ZERO + 4}" text-anchor="${p.cx < rulerX ? 'end' : 'start'}" font-family="Caveat" font-weight="700" font-size="22" fill="currentColor">k = ${p.k} ${L('Н/м')}</text>`;
     });
     stage.innerHTML = s;
   }
@@ -95,7 +96,7 @@ export function mountGame(sec, { slug }) {
 
   /** Раунддун feedback'и. Туура болсо +10 XP. retry=true — «Кийинки» баскычы жок, кайра аракет кылат. */
   function fb(ok, html, retry) {
-    const next = { label: ok && ri >= ROUNDS - 1 ? 'Жыйынтык →' : 'Кийинки раунд →', onClick: () => { ri++; round(); } };
+    const next = { label: ok && ri >= ROUNDS - 1 ? L('Жыйынтык →') : L('Кийинки раунд →'), onClick: () => { ri++; round(); } };
     feedback($('.fb'), ok, html, ok || !retry ? next : null);
     if (ok) progress.addXP(XP_PER_CORRECT);
   }
@@ -118,13 +119,13 @@ export function mountGame(sec, { slug }) {
 
   /** Эсептөө раунду: санды жазат; check(v) → {ok, html} же {hint}. Ар бир ката — mist++. */
   function calc(q, unit, label, check) {
-    gbox.innerHTML = `<p class="q">${q}</p><form class="inrow"><input class="num" type="text" inputmode="decimal" autocomplete="off" aria-label="${label}" placeholder="?"><span>${unit}</span><button class="btn y">Текшерүү</button></form><div class="fb"></div>`;
+    gbox.innerHTML = `<p class="q">${q}</p><form class="inrow"><input class="num" type="text" inputmode="decimal" autocomplete="off" aria-label="${label}" placeholder="?"><span>${unit}</span><button class="btn y">${L('Текшерүү')}</button></form><div class="fb"></div>`;
     let tries = 0;
     $('form').onsubmit = (e) => {
       e.preventDefault();
       if (busy) return;
       const v = parseFloat($('input').value.trim().replace(',', '.'));
-      if (isNaN(v)) return feedback($('.fb'), false, 'Санды жаз, мисалы: 2,5');
+      if (isNaN(v)) return feedback($('.fb'), false, L('Санды жаз, мисалы: 2,5'));
       const r = check(v, tries);
       if (r.ok) {
         busy = true;
@@ -149,51 +150,51 @@ export function mountGame(sec, { slug }) {
 
   // 1) Божомол: x күчкө түз пропорциялуу
   function round1() {
-    scene = { springs: [{ cx: 400, xcm: 2, load: '2 Н', k: 100 }], rulerX: 470, target: null };
+    scene = { springs: [{ cx: 400, xcm: 2, load: `2 ${L('Н')}`, k: 100 }], rulerX: 470, target: null };
     draw();
-    choice('1-раунд. Катуулугу 100 Н/м пружинага 2 Н жүк илинди — ал 2 см созулду. Жүктү эки эсе оорлотсок (4 Н), пружина канча созулат?',
-      ['2 см — ошончо эле', '4 см — эки эсе көп', '1 см — эки эсе аз'], 1, (ok) => {
-        scene.springs[0].load = '4 Н';
-        stretch([4], () => fb(ok, `${ok ? 'Туура!' : 'Туура эмес.'} Гук закону боюнча узаруу күчкө түз пропорциялуу: күч 2 эсе көбөйсө, узаруу да 2 эсе көбөйөт. x = F / k = 4 Н : 100 Н/м = 0,04 м = <b>4 см</b>.`));
+    choice(L('1-раунд. Катуулугу 100 Н/м пружинага 2 Н жүк илинди — ал 2 см созулду. Жүктү эки эсе оорлотсок (4 Н), пружина канча созулат?'),
+      [L('2 см — ошончо эле'), L('4 см — эки эсе көп'), L('1 см — эки эсе аз')], 1, (ok) => {
+        scene.springs[0].load = `4 ${L('Н')}`;
+        stretch([4], () => fb(ok, `${ok ? L('Туура!') : L('Туура эмес.')} ${L('Гук закону боюнча узаруу күчкө түз пропорциялуу: күч 2 эсе көбөйсө, узаруу да 2 эсе көбөйөт. x = F / k = 4 Н : 100 Н/м = 0,04 м = <b>4 см</b>.')}`));
       });
   }
 
   // 2) Тандоо: бирдей күчтө аз созулганы катуураак
   function round2() {
-    scene = { springs: [{ cx: 320, xcm: 0, load: '4 Н', name: 'A' }, { cx: 580, xcm: 0, load: '4 Н', name: 'B', col: '#ffd84d' }], rulerX: 433, target: null };
+    scene = { springs: [{ cx: 320, xcm: 0, load: `4 ${L('Н')}`, name: 'A' }, { cx: 580, xcm: 0, load: `4 ${L('Н')}`, name: 'B', col: '#ffd84d' }], rulerX: 433, target: null };
     draw();
     stretch([8, 2]);
-    choice('2-раунд. Эки пружинага бирдей 4 Н жүк илинди. Кайсы пружина катуураак (k чоңураак)?',
-      ['A пружина', 'B пружина', 'Экөө бирдей'], 1, (ok) => {
-        fb(ok, `${ok ? 'Туура!' : 'Туура эмес.'} Бирдей күч менен аз созулган пружина катуураак. k = F / x: A үчүн 4 Н : 0,08 м = 50 Н/м, B үчүн 4 Н : 0,02 м = <b>200 Н/м</b>. B пружина 4 эсе катуу.`);
+    choice(L('2-раунд. Эки пружинага бирдей 4 Н жүк илинди. Кайсы пружина катуураак (k чоңураак)?'),
+      [L('A пружина'), L('B пружина'), L('Экөө бирдей')], 1, (ok) => {
+        fb(ok, `${ok ? L('Туура!') : L('Туура эмес.')} ${L('Бирдей күч менен аз созулган пружина катуураак. k = F / x: A үчүн 4 Н : 0,08 м = 50 Н/м, B үчүн 4 Н : 0,02 м = <b>200 Н/м</b>. B пружина 4 эсе катуу.')}`);
       });
   }
 
   // 3) Эсептөө: F = k · x
   function round3() {
-    scene = { springs: [{ cx: 400, xcm: 0, load: '? Н', k: 100 }], rulerX: 470, target: null };
+    scene = { springs: [{ cx: 400, xcm: 0, load: `? ${L('Н')}`, k: 100 }], rulerX: 470, target: null };
     draw();
     stretch([5]);
-    calc('3-раунд. Катуулугу k = 100 Н/м пружина x = 5 см созулду. Серпилгич күч канча ньютон?', 'Н', 'Серпилгич күч', (v, tries) => {
+    calc(L('3-раунд. Катуулугу k = 100 Н/м пружина x = 5 см созулду. Серпилгич күч канча ньютон?'), L('Н'), L('Серпилгич күч'), (v, tries) => {
       if (Math.abs(v - 5) < 0.01) {
-        scene.springs[0].load = '5 Н';
+        scene.springs[0].load = `5 ${L('Н')}`;
         draw();
-        return { ok: true, html: 'Туура! F = k · x = 100 Н/м · 0,05 м = <b>5 Н</b>.' };
+        return { ok: true, html: L('Туура! F = k · x = 100 Н/м · 0,05 м = <b>5 Н</b>.') };
       }
-      if (Math.abs(v - 500) < 0.01) return { hint: 'Сен x\'ти сантиметр менен алгансың: 100 · 5 = 500. Адегенде котор: 5 см = 0,05 м.' };
-      return { hint: tries < 1 ? 'Азырынча туура эмес. Кеңеш: F = k · x. Узарууну метрге котор: 5 см = 0,05 м.' : '100 · 0,05 — бул 100дүн жүздөн беш бөлүгү. Канча болот?' };
+      if (Math.abs(v - 500) < 0.01) return { hint: L('Сен x\'ти сантиметр менен алгансың: 100 · 5 = 500. Адегенде котор: 5 см = 0,05 м.') };
+      return { hint: tries < 1 ? L('Азырынча туура эмес. Кеңеш: F = k · x. Узарууну метрге котор: 5 см = 0,05 м.') : L('100 · 0,05 — бул 100дүн жүздөн беш бөлүгү. Канча болот?') };
     });
   }
 
   // 4) Эсептөө: k = F / x
   function round4() {
-    scene = { springs: [{ cx: 400, xcm: 0, load: '6 Н' }], rulerX: 470, target: null };
+    scene = { springs: [{ cx: 400, xcm: 0, load: `6 ${L('Н')}` }], rulerX: 470, target: null };
     draw();
     stretch([3]);
-    calc('4-раунд. Пружинага 6 Н жүк илгенде ал 3 см созулду. Анын катуулугу k канча Н/м?', 'Н/м', 'Катуулук', (v, tries) => {
-      if (Math.abs(v - 200) < 0.01) return { ok: true, html: 'Туура! k = F / x = 6 Н : 0,03 м = <b>200 Н/м</b>.' };
-      if (Math.abs(v - 2) < 0.01) return { hint: 'Сен x\'ти сантиметр менен алгансың: 6 : 3 = 2. Адегенде котор: 3 см = 0,03 м.' };
-      return { hint: tries < 1 ? 'Азырынча туура эмес. Кеңеш: k = F / x. Күчтү узарууга (метр менен) бөл.' : '6 : 0,03 = 600 : 3. Эми бөлүп көр.' };
+    calc(L('4-раунд. Пружинага 6 Н жүк илгенде ал 3 см созулду. Анын катуулугу k канча Н/м?'), L('Н/м'), L('Катуулук'), (v, tries) => {
+      if (Math.abs(v - 200) < 0.01) return { ok: true, html: L('Туура! k = F / x = 6 Н : 0,03 м = <b>200 Н/м</b>.') };
+      if (Math.abs(v - 2) < 0.01) return { hint: L('Сен x\'ти сантиметр менен алгансың: 6 : 3 = 2. Адегенде котор: 3 см = 0,03 м.') };
+      return { hint: tries < 1 ? L('Азырынча туура эмес. Кеңеш: k = F / x. Күчтү узарууга (метр менен) бөл.') : L('6 : 0,03 = 600 : 3. Эми бөлүп көр.') };
     });
   }
 
@@ -204,13 +205,13 @@ export function mountGame(sec, { slug }) {
     const mId = `${slug}-gm`;
     scene = { springs: [{ cx: 400, xcm: 0, load: '', k: K, col: '#ffd84d' }], rulerX: 470, target: TARGET };
     draw();
-    gbox.innerHTML = `<p class="q">5-раунд. Катуулугу ${K} Н/м пружинаны так 🎯 ${TARGET} см белгисине чейин созуш керек. Кандай жүк илесиң? Эсептөөдө g = 10 Н/кг деп ал.</p>`
-      + slider({ id: mId, label: 'Жүк', min: 100, max: 1500, step: 100, value: 300 })
-      + `<p class="sub" style="font-size:15px;margin:0" data-ref="f"></p><div class="row" style="margin-top:8px"><button class="btn y" data-ref="go">▶ Жүктү илүү</button></div><div class="fb"></div>`;
+    gbox.innerHTML = `<p class="q">${L('5-раунд. Катуулугу {k} Н/м пружинаны так 🎯 {x} см белгисине чейин созуш керек. Кандай жүк илесиң? Эсептөөдө g = 10 Н/кг деп ал.', { k: K, x: TARGET })}</p>`
+      + slider({ id: mId, label: L('Жүк'), min: 100, max: 1500, step: 100, value: 300 })
+      + `<p class="sub" style="font-size:15px;margin:0" data-ref="f"></p><div class="row" style="margin-top:8px"><button class="btn y" data-ref="go">▶ ${L('Жүктү илүү')}</button></div><div class="fb"></div>`;
     const m = $('#' + mId);
     const show = () => {
-      $(`#${mId}-out`).textContent = m.value + ' г';
-      $('[data-ref="f"]').textContent = `Оордук күчү: F = m · g = ${fmt(m.value / 1000)} кг · 10 Н/кг = ${fmt((m.value / 1000) * G)} Н`;
+      $(`#${mId}-out`).textContent = `${m.value} ${L('г')}`;
+      $('[data-ref="f"]').textContent = L('Оордук күчү: F = m · g = {m} кг · 10 Н/кг = {F} Н', { m: fmt(m.value / 1000), F: fmt((m.value / 1000) * G) });
     };
     m.oninput = show;
     show();
@@ -221,15 +222,15 @@ export function mountGame(sec, { slug }) {
       const grams = +m.value;
       const F = (grams / 1000) * G;
       const xcm = (F / K) * 100;
-      scene.springs[0].load = grams + ' г';
+      scene.springs[0].load = `${grams} ${L('г')}`;
       stretch([xcm], () => {
         if (grams === 800) {
-          fb(true, 'Так! F = 0,8 кг · 10 Н/кг = 8 Н, x = F / k = 8 Н : 200 Н/м = 0,04 м = <b>4 см</b>.');
+          fb(true, L('Так! F = 0,8 кг · 10 Н/кг = 8 Н, x = F / k = 8 Н : 200 Н/м = 0,04 м = <b>4 см</b>.'));
         } else {
           mist++;
           busy = false;
           m.disabled = false;
-          fb(false, `Пружина ${fmt(xcm)} см созулду, белги — ${TARGET} см. ${xcm < TARGET ? 'Жүк жеңил — оорураак жүк ил.' : 'Жүк оор — жеңилирээк жүк ил.'} Кеңеш: адегенде керектүү күчтү тап: F = k · x.`, true);
+          fb(false, `${L('Пружина {x} см созулду, белги — {t} см.', { x: fmt(xcm), t: TARGET })} ${xcm < TARGET ? L('Жүк жеңил — оорураак жүк ил.') : L('Жүк оор — жеңилирээк жүк ил.')} ${L('Кеңеш: адегенде керектүү күчтү тап: F = k · x.')}`, true);
         }
       });
     };
@@ -241,8 +242,8 @@ export function mountGame(sec, { slug }) {
     finishGame(gbox, {
       slug,
       mistakes: mist,
-      title: 'Пружиналар сыналды!',
-      perfectMsg: 'Мыкты! Сен Гук законун так колдоносуң.',
+      title: L('Пружиналар сыналды!'),
+      perfectMsg: L('Мыкты! Сен Гук законун так колдоносуң.'),
       onAgain: () => { ri = 0; mist = 0; round(); },
     });
   }

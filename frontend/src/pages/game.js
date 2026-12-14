@@ -1,19 +1,21 @@
 /* Бир оюндун бети: #game/<id> же #game/<id>/<бөлүм> (choice жана race үчүн — ошол бөлүмдүн суроолору гана). */
-import { kyOnly, t } from '../core/i18n.js';
+import { kyOnly, lang, t } from '../core/i18n.js';
 import * as progress from '../core/progress.js';
 import { loadTests, mountMatch, parseNumber, shuffle, toChoice } from '../core/practice.js';
 import { choiceQuiz, feedback } from '../core/ui.js';
 import { SECTIONS } from '../data/lessons.js';
 import { GAMES } from '../data/games.js';
-import * as data from '../games/ky.js';
+// Оюндардын мазмуну тил боюнча: games/ky.js, ru.js, en.js (бирдей түзүлүш).
+const CONTENT = import.meta.glob(['../games/ky.js', '../games/ru.js', '../games/en.js']);
 
 const RACE_SEC = 60;
 const LIVES = 3;
 
-export function mountGame(root, id, sectionId) {
+export async function mountGame(root, id, sectionId) {
+  const data = await CONTENT[`../games/${lang}.js`]();
   const game = GAMES.find((g) => g.id === id);
   const section = SECTIONS.find((s) => s.id === sectionId);
-  root.innerHTML = `<div class="crumbs"><a href="#games">${t('Физикалык оюндар')}</a>${section ? ` / ${t(section.title)}` : ''}</div><h1 class="ltitle">${game.title}</h1><p class="sub">${game.short}</p>${kyOnly()}
+  root.innerHTML = `<div class="crumbs"><a href="#games">${t('Физикалык оюндар')}</a>${section ? ` / ${t(section.title)}` : ''}</div><h1 class="ltitle">${game.title}</h1><p class="sub">${game.short}</p>${['choice', 'race'].includes(id) ? kyOnly() : ''}
 <section class="sec" style="margin-top:20px"><p class="sub" data-ref="best" style="margin-top:0"></p><div class="tbox"></div></section>`;
   const box = root.querySelector('.tbox');
   const paintBest = () => {

@@ -3,14 +3,15 @@
 import * as progress from '../../core/progress.js';
 import { fmt, feedback, slider } from '../../core/ui.js';
 import { finishGame, XP_PER_CORRECT } from '../../core/topic.js';
+import { L } from './text.js';
 
 const COL = ['#e23b3b', '#2f6fd6', '#f2b705'];
-const NM = ['Кызыл', 'Көк', 'Сары'];
+const NM = [L('Кызыл'), L('Көк'), L('Сары')];
 const ROUNDS = [
-  { k: 'pick', q: 'Кайсы машина эң ылдам? Ар биринин жолун жана убактысын салыштыр.', cars: [[100, 10], [150, 20], [90, 6]] },
-  { k: 'pick', q: 'Дагы бир жарыш! Эми кимиси ылдам?', cars: [[200, 25], [120, 10], [300, 30]] },
-  { k: 'calc', q: 'Көк машина 180 м жолду 12 секундда өттү. Анын ылдамдыгы канча м/с?', cars: [[180, 12]], ans: 15 },
-  { k: 'tune', q: 'Сенин машинаң 120 м аралыкты так 8 секундда өтүшү керек — коңгуроо ошондо шыңгырайт. Ылдамдыкты тууралап, жарышты баштагын.', s: 120, t: 8, ans: 15 },
+  { k: 'pick', q: L('Кайсы машина эң ылдам? Ар биринин жолун жана убактысын салыштыр.'), cars: [[100, 10], [150, 20], [90, 6]] },
+  { k: 'pick', q: L('Дагы бир жарыш! Эми кимиси ылдам?'), cars: [[200, 25], [120, 10], [300, 30]] },
+  { k: 'calc', q: L('Көк машина 180 м жолду 12 секундда өттү. Анын ылдамдыгы канча м/с?'), cars: [[180, 12]], ans: 15 },
+  { k: 'tune', q: L('Сенин машинаң 120 м аралыкты так 8 секундда өтүшү керек — коңгуроо ошондо шыңгырайт. Ылдамдыкты тууралап, жарышты баштагын.'), s: 120, t: 8, ans: 15 },
 ];
 const X0 = 70;
 const X1 = 840;
@@ -21,7 +22,7 @@ const toCars = (r) => r.cars.map((c, i) => ({ s: c[0], t: c[1], v: c[0] / c[1], 
 
 export function mountGame(sec, { slug }) {
   const tvId = `${slug}-tv`;
-  sec.innerHTML = `<div class="gtop"><h2 style="margin:0">2. Оюн: Ылдамдык жарышы</h2><div class="dots"></div></div>
+  sec.innerHTML = `<div class="gtop"><h2 style="margin:0">2. ${L('Оюн')}: ${L('Ылдамдык жарышы')}</h2><div class="dots"></div></div>
 <div class="track"><svg viewBox="0 0 900 300"></svg></div>
 <div class="gbox"></div>`;
   const trk = sec.querySelector('.track svg');
@@ -64,7 +65,7 @@ export function mountGame(sec, { slug }) {
       const k = reduce ? 1 : Math.min(1, (now - t0) / dur);
       const tim = k * Tview;
       const pos = cs.map((c) => Math.min(1, (c.v * tim) / (bellT ? c.s : maxS)));
-      drawTrack(cs, pos, cs.map((c) => lab || `${c.nm || ''} ${fmt(Math.min(c.v * tim, c.s))} м`), bellT ? `⏱ ${fmt(Math.min(tim, T))} с` : '');
+      drawTrack(cs, pos, cs.map((c) => lab || `${c.nm || ''} ${fmt(Math.min(c.v * tim, c.s))} ${L('м')}`), bellT ? `⏱ ${fmt(Math.min(tim, T))} ${L('с')}` : '');
       if (k < 1) raf = requestAnimationFrame(step);
       else done();
     };
@@ -73,7 +74,7 @@ export function mountGame(sec, { slug }) {
 
   /** Раунддун feedback'и. Туура болсо +10 XP. retry=true болсо «Кийинки» баскычы жок — кайра аракет кылат. */
   function fb(ok, html, retry) {
-    const nextRound = { label: ok && ri >= ROUNDS.length - 1 ? 'Жыйынтык →' : 'Кийинки раунд →', onClick: () => { ri++; round(); } };
+    const nextRound = { label: ok && ri >= ROUNDS.length - 1 ? L('Жыйынтык →') : L('Кийинки раунд →'), onClick: () => { ri++; round(); } };
     feedback($('.fb'), ok, html, ok || !retry ? nextRound : null);
     if (ok) progress.addXP(XP_PER_CORRECT);
   }
@@ -87,8 +88,8 @@ export function mountGame(sec, { slug }) {
 
     if (r.k === 'pick') {
       const cs = toCars(r);
-      drawTrack(cs, cs.map(() => 0), cs.map((c) => `${c.nm}: ${c.s} м · ${c.t} с`));
-      gbox.innerHTML = `<p class="q">${ri + 1}-раунд. ${r.q}</p><div class="opts">${cs.map((c, i) => `<button class="opt" data-i="${i}">${c.nm} машина</button>`).join('')}</div><div class="fb"></div>`;
+      drawTrack(cs, cs.map(() => 0), cs.map((c) => `${c.nm}: ${c.s} ${L('м')} · ${c.t} ${L('с')}`));
+      gbox.innerHTML = `<p class="q">${L('{n}-раунд.', { n: ri + 1 })} ${r.q}</p><div class="opts">${cs.map((c, i) => `<button class="opt" data-i="${i}">${L('{c} машина', { c: c.nm })}</button>`).join('')}</div><div class="fb"></div>`;
       const opts = gbox.querySelectorAll('.opt');
       opts.forEach((b) => (b.onclick = () => {
         if (busy) return;
@@ -99,38 +100,38 @@ export function mountGame(sec, { slug }) {
         opts.forEach((o) => (o.disabled = true));
         b.classList.add(ok ? 'good' : 'bad');
         opts[best].classList.add('good');
-        race(cs, () => fb(ok, `${cs.map((c) => `${c.nm}: ${c.s}/${c.t} = <b>${fmt(c.v)} м/с</b>`).join(' · ')}. ${ok ? 'Туура! Эң ылдамы — ' + cs[best].nm + '.' : 'Эң ылдамы — ' + cs[best].nm + '. Жолду убакытка бөлүп салыштыр.'}`));
+        race(cs, () => fb(ok, `${cs.map((c) => `${c.nm}: ${c.s}/${c.t} = <b>${fmt(c.v)} ${L('м/с')}</b>`).join(' · ')}. ${ok ? L('Туура! Эң ылдамы — {c}.', { c: cs[best].nm }) : L('Эң ылдамы — {c}. Жолду убакытка бөлүп салыштыр.', { c: cs[best].nm })}`));
       }));
     }
 
     if (r.k === 'calc') {
       const cs = toCars(r);
-      drawTrack(cs, [0], [`${cs[0].s} м · ${cs[0].t} с`]);
-      gbox.innerHTML = `<p class="q">${ri + 1}-раунд. ${r.q}</p><form class="inrow"><input class="num" type="text" inputmode="decimal" autocomplete="off" aria-label="Ылдамдык" placeholder="?"><span>м/с</span><button class="btn y">Текшерүү</button></form><div class="fb"></div>`;
+      drawTrack(cs, [0], [`${cs[0].s} ${L('м')} · ${cs[0].t} ${L('с')}`]);
+      gbox.innerHTML = `<p class="q">${L('{n}-раунд.', { n: ri + 1 })} ${r.q}</p><form class="inrow"><input class="num" type="text" inputmode="decimal" autocomplete="off" aria-label="${L('Ылдамдык')}" placeholder="?"><span>${L('м/с')}</span><button class="btn y">${L('Текшерүү')}</button></form><div class="fb"></div>`;
       let tries = 0;
       $('form').onsubmit = (e) => {
         e.preventDefault();
         if (busy) return;
         const v = parseFloat($('input').value.trim().replace(',', '.'));
-        if (isNaN(v)) return feedback($('.fb'), false, 'Санды жаз, мисалы: 2,5');
+        if (isNaN(v)) return feedback($('.fb'), false, L('Санды жаз, мисалы: 2,5'));
         if (Math.abs(v - r.ans) < 0.01) {
           busy = true;
-          race(cs, () => fb(true, 'Туура! v = 180 м : 12 с = <b>15 м/с</b>. Бул болжол менен 54 км/саат.'));
+          race(cs, () => fb(true, L('Туура! v = 180 м : 12 с = <b>15 м/с</b>. Бул болжол менен 54 км/саат.')));
         } else {
           tries++;
           mist++;
-          fb(false, tries < 2 ? 'Азырынча туура эмес. Кеңеш: v = s / t. Жолду (м) убакытка (с) бөл.' : '180-ди 12ге бөлүп көр: 12 × 15 = 180.', true);
+          fb(false, tries < 2 ? L('Азырынча туура эмес. Кеңеш: v = s / t. Жолду (м) убакытка (с) бөл.') : L('180-ди 12ге бөлүп көр: 12 × 15 = 180.'), true);
         }
       };
     }
 
     if (r.k === 'tune') {
-      gbox.innerHTML = `<p class="q">${ri + 1}-раунд. ${r.q}</p>${slider({ id: tvId, label: 'Ылдамдык', min: 5, max: 25, step: 0.5, value: 10 })}<div class="row" style="margin-top:8px"><button class="btn y" data-ref="go">▶ Жарышты баштоо</button></div><div class="fb"></div>`;
+      gbox.innerHTML = `<p class="q">${L('{n}-раунд.', { n: ri + 1 })} ${r.q}</p>${slider({ id: tvId, label: L('Ылдамдык'), min: 5, max: 25, step: 0.5, value: 10 })}<div class="row" style="margin-top:8px"><button class="btn y" data-ref="go">▶ ${L('Жарышты баштоо')}</button></div><div class="fb"></div>`;
       const tv = $('#' + tvId);
-      const show = () => { $(`#${tvId}-out`).textContent = fmt(+tv.value) + ' м/с'; };
+      const show = () => { $(`#${tvId}-out`).textContent = `${fmt(+tv.value)} ${L('м/с')}`; };
       tv.oninput = show;
       show();
-      drawTrack([{ col: COL[0] }], [0], ['Сенин машинаң · 120 м'], '🔔 8,0 с');
+      drawTrack([{ col: COL[0] }], [0], [L('Сенин машинаң · 120 м')], `🔔 ${L('8,0 с')}`);
       $('[data-ref="go"]').onclick = () => {
         if (busy) return;
         busy = true;
@@ -139,14 +140,14 @@ export function mountGame(sec, { slug }) {
         const ok = Math.abs(v - r.ans) < 0.01;
         tv.disabled = true;
         race([{ v, s: r.s, t: tt, col: COL[0] }], () => {
-          if (ok) fb(true, 'Так 8 секундда жетти! v = 120 м : 8 с = <b>15 м/с</b>.');
+          if (ok) fb(true, L('Так 8 секундда жетти! v = 120 м : 8 с = <b>15 м/с</b>.'));
           else {
             mist++;
             busy = false;
             tv.disabled = false;
-            fb(false, `Машина ${fmt(tt)} секундда жетти, коңгуроо 8 секундда. ${tt > 8 ? 'Өтө жай — ылдамдыкты көбөйт.' : 'Өтө ылдам — ылдамдыкты азайт.'} Кайра аракет кыл!`, true);
+            fb(false, `${L('Машина {t} секундда жетти, коңгуроо 8 секундда.', { t: fmt(tt) })} ${tt > 8 ? L('Өтө жай — ылдамдыкты көбөйт.') : L('Өтө ылдам — ылдамдыкты азайт.')} ${L('Кайра аракет кыл!')}`, true);
           }
-        }, 8, 'Сенин машинаң · 120 м');
+        }, 8, L('Сенин машинаң · 120 м'));
       };
     }
   }
@@ -156,8 +157,8 @@ export function mountGame(sec, { slug }) {
     finishGame(gbox, {
       slug,
       mistakes: mist,
-      title: 'Жарыш бүттү!',
-      perfectMsg: 'Мыкты! Сен ылдамдыкты так эсептейсиң.',
+      title: L('Жарыш бүттү!'),
+      perfectMsg: L('Мыкты! Сен ылдамдыкты так эсептейсиң.'),
       onAgain: () => { ri = 0; mist = 0; round(); },
     });
   }

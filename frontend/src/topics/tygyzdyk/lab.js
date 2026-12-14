@@ -1,14 +1,16 @@
 /* Тажрыйба: ρ = m / V. Масса жана көлөм слайдерлери, тыгыздык, «чөгөт/калкыйт»,
    суудагы кубик жана m(V) графиги (суунун сызыгы менен салыштыруу). */
 import { slider, plot } from '../../core/ui.js';
+import { decimal, lang } from '../../core/i18n.js';
+import { L } from './text.js';
 
-const fmt2 = (x) => (Math.round(x * 100) / 100).toString().replace('.', ',');
-const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const fmt2 = (x) => decimal((Math.round(x * 100) / 100).toString());
+const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'en' ? ',' : ' ');
 
 // Салыштыруу үчүн заттар (г/см³) — китептеги таблица боюнча
 const MATERIALS = [
-  [0.24, 'тыгындын (пробканын)'], [0.4, 'кургак карагайдын'], [0.9, 'муздун'], [1, 'суунун'],
-  [1.8, 'кирпичтин'], [2.7, 'алюминийдин'], [7.8, 'темирдин'], [11.3, 'коргошундун'], [19.3, 'алтындын'],
+  [0.24, L('тыгындын (пробканын)')], [0.4, L('кургак карагайдын')], [0.9, L('муздун')], [1, L('суунун')],
+  [1.8, L('кирпичтин')], [2.7, L('алюминийдин')], [7.8, L('темирдин')], [11.3, L('коргошундун')], [19.3, L('алтындын')],
 ];
 
 // Кичинекей идиш: viewBox 0 0 300 190, суунун бети y=70, түбү y=178
@@ -17,11 +19,11 @@ const BOTTOM = 178;
 
 export function mountLab(sec, { slug }) {
   const id = (p) => `${slug}-${p}`;
-  sec.innerHTML = `<h2>3. Тажрыйба: тыгыздык = масса : көлөм</h2>
+  sec.innerHTML = `<h2>3. ${L('Тажрыйба: тыгыздык = масса : көлөм')}</h2>
 <div class="two">
 <div>
-${slider({ id: id('m'), label: 'Масса', min: 10, max: 1000, step: 10, value: 450 })}
-${slider({ id: id('V'), label: 'Көлөм', min: 10, max: 1000, step: 10, value: 500 })}
+${slider({ id: id('m'), label: L('Масса'), min: 10, max: 1000, step: 10, value: 450 })}
+${slider({ id: id('V'), label: L('Көлөм'), min: 10, max: 1000, step: 10, value: 500 })}
 <div class="big" data-ref="rho"></div>
 <p style="font-size:18px;font-weight:500;margin:6px 0" data-ref="verdict" aria-live="polite"></p>
 <p class="sub" style="font-size:15px;margin:0" data-ref="near"></p>
@@ -32,8 +34,8 @@ ${slider({ id: id('V'), label: 'Көлөм', min: 10, max: 1000, step: 10, value
 <line x1="42" y1="${SURFACE}" x2="258" y2="${SURFACE}" stroke="#2f6fd6" stroke-width="2"/>
 </svg>
 </div>
-<div><div class="fig"><svg aria-label="Массанын көлөмгө көз карандылык графиги"></svg></div>
-<p class="sub" style="font-size:15px">Байкап көр: массаны да, көлөмдү да эки эсе көбөйтсөң, тыгыздык өзгөрбөйт. Кызыл сызык суунун пунктир сызыгынан тик болсо — нерсе чөгөт, жантык болсо — калкыйт.</p></div>
+<div><div class="fig"><svg aria-label="${L('Массанын көлөмгө көз карандылык графиги')}"></svg></div>
+<p class="sub" style="font-size:15px">${L('Байкап көр: массаны да, көлөмдү да эки эсе көбөйтсөң, тыгыздык өзгөрбөйт. Кызыл сызык суунун пунктир сызыгынан тик болсо — нерсе чөгөт, жантык болсо — калкыйт.')}</p></div>
 </div>`;
   const $ = (s) => sec.querySelector(s);
   const mEl = $('#' + id('m'));
@@ -46,18 +48,18 @@ ${slider({ id: id('V'), label: 'Көлөм', min: 10, max: 1000, step: 10, value
     const m = +mEl.value;
     const V = +vEl.value;
     const rho = m / V; // г/см³
-    $('#' + id('m-out')).textContent = m + ' г';
-    $('#' + id('V-out')).textContent = V + ' см³';
-    $('[data-ref="rho"]').innerHTML = `ρ = ${m} : ${V} = <span style="white-space:nowrap">${fmt2(rho)} г/см³</span>`;
+    $('#' + id('m-out')).textContent = `${m} ${L('г')}`;
+    $('#' + id('V-out')).textContent = `${V} ${L('см³')}`;
+    $('[data-ref="rho"]').innerHTML = `ρ = ${m} : ${V} = <span style="white-space:nowrap">${fmt2(rho)} ${L('г/см³')}</span>`;
 
     const same = Math.abs(rho - 1) < 0.005;
-    $('[data-ref="verdict"]').textContent = `= ${thousands(Math.round(rho * 1000))} кг/м³. `
-      + (same ? '↔ Суунун ичинде асылып турат: тыгыздыгы суунукундай.'
-        : rho > 1 ? `⬇ Чөгөт: ${fmt2(rho)} г/см³ > 1 г/см³ (суу).`
-          : `⬆ Калкыйт: ${fmt2(rho)} г/см³ < 1 г/см³ (суу).`);
+    $('[data-ref="verdict"]').textContent = `= ${thousands(Math.round(rho * 1000))} ${L('кг/м³')}. `
+      + (same ? L('↔ Суунун ичинде асылып турат: тыгыздыгы суунукундай.')
+        : rho > 1 ? L('⬇ Чөгөт: {r} г/см³ > 1 г/см³ (суу).', { r: fmt2(rho) })
+          : L('⬆ Калкыйт: {r} г/см³ < 1 г/см³ (суу).', { r: fmt2(rho) }));
 
     const near = MATERIALS.find(([r]) => Math.abs(rho - r) / r < 0.1);
-    $('[data-ref="near"]').textContent = near ? `Бул ${near[1]} тыгыздыгына жакын (${fmt2(near[0])} г/см³).` : '';
+    $('[data-ref="near"]').textContent = near ? L('Бул {x} тыгыздыгына жакын ({r} г/см³).', { x: near[1], r: fmt2(near[0]) }) : '';
 
     // Кубиктин өлчөмү көлөмгө жараша, абалы тыгыздыкка жараша
     const s = Math.round(20 + 50 * Math.cbrt(V / 1000));
@@ -77,9 +79,9 @@ ${slider({ id: id('V'), label: 'Көлөм', min: 10, max: 1000, step: 10, value
     const rho = m / V;
     const Ve = Math.min(1000, 1000 / rho); // сызык графиктин чегинен чыкпашы үчүн
     plot(gr, {
-      x: { max: 1000, step: 250, label: 'V, см³' },
-      y: { max: 1000, step: 250, label: 'm, г' },
-      ref: { line: [[0, 0], [1000, 1000]], label: 'суу: 1 г/см³' },
+      x: { max: 1000, step: 250, label: L('V, см³') },
+      y: { max: 1000, step: 250, label: L('m, г') },
+      ref: { line: [[0, 0], [1000, 1000]], label: L('суу: 1 г/см³') },
       line: [[0, 0], [Ve, rho * Ve]],
       point: [V, m],
     });

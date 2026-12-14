@@ -8,14 +8,14 @@ import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config/env.js';
 import { signToken } from '../src/utils/jwt.js';
 
-export async function startTestServer({ ai = { ready: false, dailyLimit: 3 }, env = {}, frontendDist = '', notify } = {}) {
+export async function startTestServer({ ai = { ready: false, dailyLimit: 3 }, env = {}, frontendDist = '', notify, limits = { authRateLimit: 1000 } } = {}) {
   const pglite = await PGlite.create();
   const sock = new PGLiteSocketServer({ db: pglite, port: 0, host: '127.0.0.1', maxConnections: 10 });
   await sock.start();
   const { port } = sock.server.address();
   const config = {
     ...loadConfig({ DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`, JWT_SECRET: 'test-secret-'.padEnd(40, 'x'), BCRYPT_ROUNDS: '10', ...env }),
-    frontendDist, authRateLimit: 1000, apiRateLimit: 10000, aiRateLimit: 1000,
+    frontendDist, apiRateLimit: 10000, aiRateLimit: 1000, ...limits,
   };
   const db = createDb({ ...config, max: 4 });
   await migrate(db);

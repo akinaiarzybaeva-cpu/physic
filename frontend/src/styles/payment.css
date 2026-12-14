@@ -56,6 +56,7 @@
 .pbadge.receipt_sent { border-color: #d97706; color: light-dark(#b45309, #fbbf24); }
 .pbadge.reviewing { border-color: var(--ink); background: var(--yel); color: var(--dark); }
 .pbadge.confirmed { border-color: var(--ok); color: var(--ok); }
+.pbadge.waived { border-color: var(--ok); border-style: dashed; color: var(--ok); }
 .pbadge.rejected { border-color: var(--red); color: var(--red); }
 .payadm .aiset { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; margin: 12px 0; }
 .payadm input[type=number], .payadm input.txt { min-height: 40px; padding: 4px 8px; font: 500 15px Rubik, sans-serif; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); }

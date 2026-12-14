@@ -31,7 +31,7 @@ function waLink(number, { user, payment, currency }) {
     `${t('Аты-жөнүм')}: ${`${user.first_name} ${user.last_name}`.trim()}`,
     `Email: ${user.email}`,
     `${t('Тариф')}: ${tariffName(payment.tariff)}`,
-    `${t('Сумма')}: ${payment.amount} ${currency}`, '',
+    `${t('Сумма')}: ${payment.amount} ${currency === 'сом' ? t('сом') : currency}`, '',
     t('Төлөмдүн чегин жөнөтүп жатам.'),
   ].join('\n');
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;

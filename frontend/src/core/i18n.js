@@ -15,10 +15,37 @@ export async function loadLang() {
   if (lang !== 'ky') dict = (await import('../i18n/dict.js')).default;
 }
 
+const COL = lang === 'ru' ? 0 : 1;
+const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) : s);
+
+/* Иштеп чыгуу режиминде (npm run dev) котормосу жок текст консолго бир жолу эскертилет.
+   Production build'де import.meta.env.DEV = false, бул текшерүү сайтка кирбейт. */
+const warned = new Set();
+function missing(where, s) {
+  if (import.meta.env?.DEV !== true || lang === 'ky' || warned.has(s)) return;
+  warned.add(s);
+  console.warn(`[i18n] ${where}: котормосу жок (${lang}): «${s}»`);
+}
+
 /** Котормо. {ат} орундары vars маанилерине алмашат: t('{n}-сабак', { n: 5 }). */
 export function t(s, vars) {
-  const out = (lang !== 'ky' && dict[s]?.[lang === 'ru' ? 0 : 1]) || s;
-  return vars ? out.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) : out;
+  if (lang === 'ky') return fill(s, vars);
+  const out = dict[s]?.[COL];
+  if (!out) missing('dict.js', s);
+  return fill(out || s, vars);
+}
+
+/**
+ * Корголгон мазмундун өз котормосу (темалар): таблица ошол модулдун жанында турат, ачык dict.js'ке кирбейт.
+ * table = { 'кыргызча': ['орусча', 'англисче'] } → L('кыргызча', vars).
+ */
+export function localizer(table, where = 'local') {
+  return (s, vars) => {
+    if (lang === 'ky') return fill(s, vars);
+    const out = table[s]?.[COL];
+    if (!out) missing(where, s);
+    return fill(out || s, vars);
+  };
 }
 
 /** Ондук бөлчөктүн белгиси: англисче чекит, кыргызча жана орусча үтүр. */
